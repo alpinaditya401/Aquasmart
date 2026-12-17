@@ -29,7 +29,7 @@
   vertical-align: super;
   letter-spacing: 0;
 }
-.water-story p sup {
+.water-story :where(p) sup {
   font-size: 0.8em;
 }
 .water-story sup a {

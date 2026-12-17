@@ -134,9 +134,8 @@ export default function Home() {
               Tiga sudut pandang untuk membaca kondisi kolam.
             </p>
           </div>
-          <div
+          <figure
             className="story-metrics"
-            role="group"
             aria-label="Contoh ilustrasi parameter air, bukan data sensor langsung"
           >
             <article>
@@ -184,7 +183,7 @@ export default function Home() {
                 </p>
               </div>
             </article>
-          </div>
+          </figure>
           <p className="story-example-note">
             <span aria-hidden="true">↗</span> Angka ilustrasi. Pembacaan alat Anda tersedia di
             dashboard.
