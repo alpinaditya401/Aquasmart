@@ -9,11 +9,10 @@ export function ControlNotice() {
       aria-label="Status kontrol"
       className={panel({ tone: "notice", className: "text-sm text-ink" })}
     >
-      <p className="font-semibold text-sediment-text">Aktuasi fisik belum terbukti</p>
+      <p className="font-semibold text-sediment-text">Kontrol perangkat</p>
       <p className="mt-1">
-        Perintah dari halaman ini disimpan server lalu diambil ESP32, tetapi hanya bila feeder atau
-        relay diaktifkan di konfigurasi firmware. Bawaannya mati. Status Berhasil berarti firmware
-        melaporkan keluarannya sudah diubah, bukan bukti relay atau motor bergerak.
+        Perintah disimpan server lalu diambil ESP32. Status Berhasil berarti firmware telah
+        memproses perintah. Amati alat untuk memastikan pompa atau servo bergerak.
       </p>
     </aside>
   )

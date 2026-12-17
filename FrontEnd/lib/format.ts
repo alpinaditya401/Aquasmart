@@ -35,7 +35,8 @@ export function formatDate(ymd: string): string {
   return dateOnly.format(new Date(`${ymd}T00:00:00Z`))
 }
 
-export function formatNumber(value: number, fractionDigits: number): string {
+export function formatNumber(value: number | null | undefined, fractionDigits: number): string {
+  if (value == null || !Number.isFinite(value)) return "—"
   return new Intl.NumberFormat("id-ID", {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,

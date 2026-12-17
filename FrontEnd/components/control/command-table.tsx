@@ -7,6 +7,7 @@ export const ACTUATOR_LABEL: Record<Command["actuator"], string> = {
   aerator: "Aerator",
   feeder: "Feeder",
   pump: "Pompa",
+  ota_check: "Cek Update",
 }
 
 export const STATUS_LABEL: Record<Command["status"], string> = {
@@ -26,6 +27,7 @@ const STATUS_TONE = {
 } as const satisfies Record<Command["status"], "neutral" | "ok" | "danger" | "warning">
 
 export function commandAction(command: Command): string {
+  if (command.actuator === "ota_check") return "Cek update firmware"
   if (command.actuator === "feeder") return `Pakan ${command.duration} detik`
   return command.value ? "Nyalakan" : "Matikan"
 }

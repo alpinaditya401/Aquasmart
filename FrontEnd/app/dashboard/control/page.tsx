@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { AutoRefresh } from "@/components/auto-refresh"
 import { ActuatorToggle } from "@/components/control/actuator-toggle"
+import { CheckUpdateButton } from "@/components/control/check-update-button"
 import { CommandTable, STATUS_LABEL } from "@/components/control/command-table"
 import { ControlNotice } from "@/components/control/control-notice"
 import { FeedNowForm } from "@/components/control/feed-now-form"
@@ -113,7 +114,7 @@ export default async function ControlPage({
             <div className="space-y-1">
               <h3 className={heading({ level: "panel", tone: "ink" })}>Mode otomatis</h3>
               <p className="text-sm text-muted">
-                Status ini disimpan server. Backend belum menjalankan jadwal pakan secara otomatis.
+                Mengaktifkan atau menjeda pakan otomatis yang dikonfigurasi pada ESP32.
               </p>
             </div>
             <State on={device.auto} />
@@ -130,6 +131,15 @@ export default async function ControlPage({
                 />
               </div>
             ) : null}
+          </article>
+          <article className={`${panel()} flex flex-col gap-4`}>
+            <div className="space-y-1">
+              <h3 className={heading({ level: "panel", tone: "ink" })}>Update firmware</h3>
+              <p className="text-sm text-muted">
+                Minta ESP32 memeriksa pembaruan firmware sekarang.
+              </p>
+            </div>
+            {isAdmin ? <CheckUpdateButton deviceId={device.id} /> : null}
           </article>
         </div>
       </section>

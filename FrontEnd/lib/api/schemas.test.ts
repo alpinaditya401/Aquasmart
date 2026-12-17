@@ -4,6 +4,37 @@ import { describe, test } from "node:test"
 import type { z } from "zod"
 import * as S from "./schemas.ts"
 
+test("hardware readings can omit an unavailable pH measurement", () => {
+  assert.equal(
+    S.LatestReading.safeParse({
+      ph: null,
+      temperature: 32,
+      turbidity: 9,
+      simulation: false,
+      provenance: "device",
+      source_session: "esp32testsession",
+      created_at: "2026-12-17T11:00:00Z",
+    }).success,
+    true,
+  )
+})
+
+test("manual feeding accepts only the firmware's 1 to 10 second range", () => {
+  for (const duration of [1, 10]) {
+    assert.equal(
+      S.ControlInput.safeParse({ actuator: "feeder", value: true, duration }).success,
+      true,
+    )
+  }
+  for (const duration of [0, 11, 30, 1.5]) {
+    assert.equal(
+      S.ControlInput.safeParse({ actuator: "feeder", value: true, duration }).success,
+      false,
+    )
+  }
+  assert.equal(S.CommandActuator.safeParse("ota_check").success, true)
+})
+
 // fixtures.json holds real responses from the PHP backend: server/seed_local.php on a
 // throwaway database, every browser endpoint in API.md called as admin, viewer and
 // anonymous. csrf_token, device_key, invitation token and passwords are replaced by
