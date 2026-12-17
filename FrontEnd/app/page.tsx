@@ -1,202 +1,369 @@
-import {
-  Bell,
-  CalendarClock,
-  ChartNoAxesCombined,
-  Droplets,
-  Thermometer,
-  Waves,
-} from "lucide-react"
-import Image from "next/image"
+import type { Metadata } from "next"
 import Link from "next/link"
-import { Brand } from "@/components/studio/brand"
-import { WaterChart } from "@/components/studio/water-chart"
-import { getSession } from "@/lib/api/server"
+import { PondDemo } from "@/components/landing/pond-demo"
+import { StoryShell } from "@/components/landing/story-shell"
+import "./story.css"
 
-// Every number on this page is an illustration and says so on screen; real readings
-// only exist behind login. The status section states what is still simulated.
-const PREVIEW_METRICS = [
-  { label: "pH air", value: "7,2", unit: "pH", icon: Droplets, note: "Keasaman air" },
-  { label: "Suhu air", value: "28,4", unit: "°C", icon: Thermometer, note: "Temperatur kolam" },
-  { label: "Kekeruhan", value: "12", unit: "NTU", icon: Waves, note: "Kejernihan air" },
-]
+export const metadata: Metadata = {
+  title: "AquaSmart — Air berubah. Kita perlu tahu.",
+  description:
+    "Kenali cerita di balik air kolam. Jelajahi pH, suhu, dan kekeruhan melalui pengalaman AquaSmart, lalu buka ruang pemantauan budidaya Anda.",
+}
 
-const PREVIEW_PH = [7, 7.1, 7.05, 7.3, 7.2, 7.15, 7.25, 7.1, 7.15, 7.2, 7.18, 7.2]
-
-// Capabilities, not steps: they are listed without numbers because nothing forces an order.
-const CAPABILITIES = [
-  {
-    icon: Bell,
-    title: "Tangkap perubahan lebih awal",
-    body: "Peringatan membantu Anda menemukan pembacaan di luar ambang yang dikonfigurasi.",
-  },
-  {
-    icon: CalendarClock,
-    title: "Susun jadwal pakan",
-    body: "Catat hari, jam, dan durasi pemberian pakan per perangkat. Jadwal belum dijalankan otomatis.",
-  },
-  {
-    icon: ChartNoAxesCombined,
-    title: "Baca kembali perjalanan kolam",
-    body: "Lihat riwayat dan unduh laporan CSV atau JSON untuk analisis Anda sendiri.",
-  },
-]
-
-export default async function Home() {
-  const session = await getSession()
+function Arrow({ down = false }: { down?: boolean }) {
   return (
-    <div className="studio-home">
-      <a href="#konten" className="skip-link">
-        Lewati ke konten
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+      style={down ? { transform: "rotate(135deg)" } : undefined}
+    >
+      <path d="M5 19 19 5M5 5h14v14" />
+    </svg>
+  )
+}
+
+function Note({ number }: { number: 1 | 2 | 3 }) {
+  return (
+    <sup>
+      <a href={`#catatan-${number}`} aria-label={`Baca catatan ${number}`}>
+        {["¹", "²", "³"][number - 1]}
       </a>
-      <header className="landing-nav">
-        <Brand />
-        <nav aria-label="Navigasi beranda">
-          <a href="#pemantauan">Pemantauan</a>
-          <Link href="/jelajah">Jelajah 3D</Link>
-          <Link href={session ? "/dashboard" : "/login"} className="studio-button">
-            {session ? "Buka dashboard" : "Masuk dashboard"}
-          </Link>
-        </nav>
+    </sup>
+  )
+}
+
+// This public story is static and remains available when the sensor backend is asleep.
+// Sensor examples never masquerade as live readings; the authenticated dashboard owns those.
+export default function Home() {
+  return (
+    <StoryShell>
+      <a className="story-skip" href="#cerita-02">
+        Lewati pengantar
+      </a>
+      <header className="story-header">
+        <Link href="/" className="story-brand" aria-label="AquaSmart, beranda">
+          AquaSmart<span>.</span>
+        </Link>
+        <span className="story-header-note">Teknologi untuk kehidupan di air.</span>
+        <Link href="/dashboard" prefetch={false} className="story-nav-login">
+          Dashboard <Arrow />
+        </Link>
       </header>
+
       <main id="konten" tabIndex={-1}>
-        <section className="landing-hero">
-          <div className="hero-copy">
-            <span className="eyebrow">Pemantauan air untuk budidaya</span>
-            <h1>
+        <section
+          id="cerita-01"
+          className="story-chapter story-hero"
+          data-chapter="0"
+          aria-labelledby="story-title"
+        >
+          <div className="story-hero-rings" data-hero-rings aria-hidden="true">
+            <svg viewBox="0 0 1300 850" fill="none" aria-hidden="true">
+              <g stroke="currentColor" strokeWidth=".7">
+                <ellipse cx="780" cy="560" rx="490" ry="235" transform="rotate(-18 780 560)" />
+                <ellipse cx="780" cy="560" rx="425" ry="204" transform="rotate(-18 780 560)" />
+                <ellipse cx="780" cy="560" rx="360" ry="173" transform="rotate(-18 780 560)" />
+                <ellipse cx="780" cy="560" rx="295" ry="142" transform="rotate(-18 780 560)" />
+                <ellipse cx="780" cy="560" rx="230" ry="111" transform="rotate(-18 780 560)" />
+                <path d="M0 560h1300M780 120v730" strokeDasharray="3 14" opacity=".35" />
+              </g>
+              <circle cx="1040" cy="360" r="5" fill="currentColor" />
+              <circle cx="468" cy="676" r="3" fill="currentColor" />
+            </svg>
+          </div>
+          <div className="story-hero-copy">
+            <p className="story-eyebrow">
+              <span className="story-live-dot" /> AQUASMART / CERITA TENTANG AIR
+            </p>
+            <h1 id="story-title">
+              Air berubah.
+              <br />
+              <span>Kita perlu tahu.</span>
+            </h1>
+            <p className="story-hero-description">
+              Di balik permukaan yang tenang, ada kehidupan yang bergantung pada air. Mari belajar
+              membaca tandanya.
+            </p>
+            <div className="story-actions">
+              <a className="story-button story-button-light" href="#cerita-02">
+                Ikuti ceritanya <Arrow down />
+              </a>
+              <Link
+                className="story-button story-button-outline"
+                href="/dashboard"
+                prefetch={false}
+              >
+                Buka dashboard <Arrow />
+              </Link>
+            </div>
+          </div>
+          <div className="story-hero-bottom">
+            <span>pH / SUHU / KEKERUHAN</span>
+            <span>
+              Scroll untuk mulai <span aria-hidden="true">↓</span>
+            </span>
+          </div>
+          <span className="story-hero-word" aria-hidden="true">
+            AQUA.
+          </span>
+        </section>
+
+        <section
+          id="cerita-02"
+          className="story-chapter story-sensors"
+          data-chapter="1"
+          aria-labelledby="sensors-title"
+        >
+          <div className="story-section-top">
+            <span>02 / MEMBACA SINYAL</span>
+            <span>Yang kecil, berarti.</span>
+          </div>
+          <div className="story-sensors-intro">
+            <h2 id="sensors-title">
+              Setiap angka
+              <br />
+              punya cerita.
+            </h2>
+            <p>
+              Bukan sekadar melihat air. Pahami keasamannya, rasakan suhunya, kenali kejernihannya.
+              Tiga sudut pandang untuk membaca kondisi kolam.
+            </p>
+          </div>
+          <figure
+            className="story-metrics"
+            aria-label="Contoh ilustrasi parameter air, bukan data sensor langsung"
+          >
+            <article>
+              <h3>Keasaman</h3>
+              <p className="story-big-number">
+                7,2
+                <Note number={1} />
+              </p>
+              <div className="story-stat-bottom">
+                <span>pH</span>
+                <p>
+                  Keseimbangan yang
+                  <br />
+                  tak terlihat mata.
+                </p>
+              </div>
+            </article>
+            <article>
+              <h3>Temperatur</h3>
+              <p className="story-big-number">
+                28,4
+                <Note number={2} />
+              </p>
+              <div className="story-stat-bottom">
+                <span>°C</span>
+                <p>
+                  Hangatnya air.
+                  <br />
+                  Nyamannya kehidupan.
+                </p>
+              </div>
+            </article>
+            <article>
+              <h3>Kekeruhan</h3>
+              <p className="story-big-number">
+                12
+                <Note number={3} />
+              </p>
+              <div className="story-stat-bottom">
+                <span>NTU</span>
+                <p>
+                  Seberapa jernih
+                  <br />
+                  cerita di bawah air?
+                </p>
+              </div>
+            </article>
+          </figure>
+          <p className="story-example-note">
+            <span aria-hidden="true">↗</span> Angka ilustrasi. Pembacaan alat Anda tersedia di
+            dashboard.
+          </p>
+        </section>
+
+        <section
+          id="cerita-03"
+          className="story-chapter story-water-chapter"
+          data-chapter="2"
+          data-water-chapter
+          data-water-state="light"
+          aria-labelledby="demo-title"
+        >
+          <div className="story-water-shade" aria-hidden="true" />
+          <div className="story-section-top">
+            <span>03 / MELIHAT PERUBAHAN</span>
+            <span>Satu adegan. Banyak cerita.</span>
+          </div>
+          <div className="story-demo-grid">
+            <div className="story-demo-narrative">
+              <article className="story-demo-step" data-scene-level="0">
+                <span className="story-eyebrow">01 — SEKILAS TENANG</span>
+                <h2 id="demo-title">
+                  Air yang sama.
+                  <br />
+                  Cerita yang
+                  <br />
+                  berbeda.
+                </h2>
+                <p>
+                  Permukaan bisa tampak tenang. Di bawahnya, kondisi air terus berubah. Geser
+                  halaman dan lihat skenario kolam ini.
+                </p>
+                <span className="story-scroll-line" aria-hidden="true">
+                  Lanjutkan scroll ↓
+                </span>
+              </article>
+              <article className="story-demo-step" data-scene-level="1">
+                <span className="story-eyebrow">02 — MULAI BERUBAH</span>
+                <h3>
+                  Ketika jernih
+                  <br />
+                  menjadi keruh.
+                </h3>
+                <p>
+                  Pada ilustrasi ini, warna air menggelap dan angka kekeruhan meningkat. Perubahan
+                  kecil menjadi lebih mudah diperhatikan ketika punya konteks.
+                  <Note number={3} />
+                </p>
+              </article>
+              <article className="story-demo-step" data-scene-level="0">
+                <span className="story-eyebrow">03 — MEMBACA KEMBALI</span>
+                <h3>
+                  Amati perubahan.
+                  <br />
+                  Pahami arahnya.
+                </h3>
+                <p>
+                  Skenario kembali jernih. Pada kolam nyata, pemulihan perlu tindakan dan pengukuran
+                  ulang. Data membantu melihat perjalanan itu, bukan menjanjikan hasil instan.
+                </p>
+              </article>
+            </div>
+            <div className="story-demo-sticky">
+              <PondDemo />
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="cerita-04"
+          className="story-chapter story-decisions"
+          data-chapter="3"
+          aria-labelledby="decisions-title"
+        >
+          <div className="story-section-top">
+            <span>04 / MENENTUKAN LANGKAH</span>
+            <span>Dari pemahaman, ke perawatan.</span>
+          </div>
+          <div className="story-decisions-heading">
+            <h2 id="decisions-title">
+              Data yang terbaca.
+              <br />
+              Langkah yang
+              <br />
+              <em>lebih terarah.</em>
+            </h2>
+            <p>
+              AquaSmart menghubungkan pembacaan kolam dengan ruang kendali. Tetap sederhana ketika
+              Anda perlu fokus pada yang penting.
+            </p>
+          </div>
+          <div className="story-action-list">
+            <article>
+              <span>AMATI</span>
+              <h3>Lihat kondisi dan riwayatnya.</h3>
+              <p>Pembacaan terbaru dan perubahan dari waktu ke waktu, dalam satu tempat.</p>
+            </article>
+            <article>
+              <span>PAHAMI</span>
+              <h3>Kenali batas datanya.</h3>
+              <p>Sensor yang belum valid atau belum terkalibrasi tetap diberi penanda.</p>
+            </article>
+            <article>
+              <span>TINDAKLANJUTI</span>
+              <h3>Kendalikan dengan perhatian.</h3>
+              <p>
+                Kirim perintah pakan atau aerator, lalu periksa balasan perangkat dan kondisi alat.
+              </p>
+            </article>
+          </div>
+          <Link href="/dashboard/control" prefetch={false} className="story-text-link">
+            Lihat ruang kendali <Arrow />
+          </Link>
+        </section>
+
+        <section
+          id="cerita-05"
+          className="story-chapter story-close"
+          data-chapter="4"
+          aria-labelledby="close-title"
+        >
+          <div className="story-section-top">
+            <span>05 / MULAI MERAWAT</span>
+            <span>Perhatian dimulai dari mengenal.</span>
+          </div>
+          <div className="story-close-main">
+            <span className="story-eyebrow">UNTUK KEHIDUPAN DI DALAMNYA.</span>
+            <h2 id="close-title">
               Kenali airnya.
               <br />
-              <em>
-                Rawat kehidupan
-                <br />
-                di dalamnya.
-              </em>
-            </h1>
-            <p>
-              pH, suhu, dan kekeruhan. Semua pembacaan kolam Anda, tersusun menjadi informasi yang
-              bisa ditindaklanjuti.
-            </p>
-            <div className="hero-actions">
-              <Link href={session ? "/dashboard" : "/register"} className="studio-button">
-                {session ? "Lihat kolam saya" : "Buat ruang budidaya"}
-              </Link>
-              <Link href="/jelajah" className="text-action">
-                Jelajah model 3D
-              </Link>
-            </div>
-            <div className="hero-note">
-              <Waves size={18} aria-hidden="true" />
-              <span>Dirancang untuk pembudidaya. Bisa dijalankan secara lokal.</span>
-            </div>
-          </div>
-          <div className="hero-scene">
-            <div className="scene-label">
-              <span>Ekosistem yang terhubung</span>
-              <span>01 / AquaSmart</span>
-            </div>
-            <div className="farm-art">
-              <Image
-                src="/pond-studio.png"
-                alt="Ilustrasi konsep kolam budidaya"
-                fill
-                sizes="(max-width: 700px) 100vw, 600px"
-                className="object-cover"
-              />
-            </div>
-            <div className="scene-reading">
-              <div>
-                <strong>Kolam contoh</strong>
-                <small>Ilustrasi data, bukan sensor langsung</small>
-              </div>
-              <div className="scene-value">
-                7,2 <span>pH</span>
-              </div>
-            </div>
-            <span className="art-caption">Ilustrasi konsep · bukan foto fasilitas nyata</span>
-          </div>
-        </section>
-        <section id="pemantauan" className="monitor-section">
-          <div className="section-intro">
-            <div>
-              <span className="eyebrow">Dari angka menjadi pemahaman</span>
-              <h2>
-                Satu pandangan.
-                <br />
-                Lebih paham kondisi kolam.
-              </h2>
-            </div>
-            <p>
-              Periksa pembacaan, telusuri perubahan, dan temukan parameter yang perlu diperhatikan.
-            </p>
-          </div>
-          <div className="preview-board">
-            <div className="preview-header">
-              <div>
-                <span className="eyebrow">Contoh tampilan</span>
-                <h3>Ringkasan kualitas air</h3>
-              </div>
-              <span className="demo-label">Data ilustrasi</span>
-            </div>
-            <div className="preview-metrics">
-              {PREVIEW_METRICS.map(({ label, value, unit, icon: Icon, note }) => (
-                <div key={label}>
-                  <div className="metric-label">
-                    <Icon size={19} aria-hidden="true" />
-                    {label}
-                  </div>
-                  <p>
-                    {value}
-                    <span>{unit}</span>
-                  </p>
-                  <small>{note}</small>
-                </div>
-              ))}
-            </div>
-            <div className="preview-chart">
-              <div>
-                <strong>Perubahan pH</strong>
-                <span>Urutan pembacaan contoh</span>
-              </div>
-              <WaterChart values={PREVIEW_PH} label="Grafik ilustrasi pH" />
-            </div>
-          </div>
-        </section>
-        <section className="workflow-section">
-          <div className="workflow-heading">
-            <span className="eyebrow">Rutinitas yang lebih tertata</span>
-            <h2>
-              Dari kolam,
-              <br />
-              ke keputusan.
+              <em>Rawat hidupnya.</em>
             </h2>
-            <p>Catat perubahan hari ini. Siapkan langkah berikutnya dengan riwayat yang jelas.</p>
+            <p>
+              Mulai dari satu kolam. Satu pembacaan.
+              <br />
+              Satu langkah yang lebih dipahami.
+            </p>
+            <div className="story-actions">
+              <Link href="/dashboard" prefetch={false} className="story-button story-button-dark">
+                Buka ruang budidaya <Arrow />
+              </Link>
+              <Link href="/jelajah" prefetch={false} className="story-text-link">
+                Kenali perangkat 3D <Arrow />
+              </Link>
+            </div>
           </div>
-          <div className="workflow-list">
-            {CAPABILITIES.map(({ icon: Icon, title, body }) => (
-              <article key={title}>
-                <Icon size={22} aria-hidden="true" />
-                <h3>{title}</h3>
-                <p>{body}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section className="development-note">
-          <span className="eyebrow">Status pengembangan</span>
-          <h2>Terbuka tentang apa yang sudah berjalan.</h2>
-          <p>
-            Pemantauan dan pencatatan tersedia. Perintah aerator dan feeder dikirim ke ESP32, tetapi{" "}
-            <strong>aktuasinya belum terbukti</strong> di perangkat fisik, dan jadwal pakan belum
-            dijalankan otomatis. Sensor belum terkalibrasi, dan data contoh selalu diberi penanda.
-          </p>
-          <Link href={session ? "/dashboard" : "/login"} className="text-action">
-            Masuk ke ruang budidaya
-          </Link>
+          <ol className="story-footnotes" aria-label="Catatan tentang ilustrasi dan sensor">
+            <li id="catatan-1">
+              <span aria-hidden="true">¹</span>
+              <p>
+                pH 7,2 adalah contoh ilustrasi, bukan pembacaan perangkat yang terhubung. Nilai pH
+                nyata memerlukan sensor air yang sesuai dan kalibrasi.
+              </p>
+            </li>
+            <li id="catatan-2">
+              <span aria-hidden="true">²</span>
+              <p>
+                Suhu 28,4 °C adalah contoh. Probe harus terpasang dan terendam dengan benar sebelum
+                nilainya dinyatakan sebagai suhu air.
+              </p>
+            </li>
+            <li id="catatan-3">
+              <span aria-hidden="true">³</span>
+              <p>
+                Angka NTU dan warna pada demo adalah skenario visual. Sensor kekeruhan perlu
+                kalibrasi; warna ini bukan konversi ilmiah atau prediksi kualitas air.
+              </p>
+            </li>
+          </ol>
+          <footer className="story-footer">
+            <Link className="story-brand" href="/">
+              AquaSmart<span>.</span>
+            </Link>
+            <span>Pemantauan air untuk budidaya.</span>
+            <a href="#cerita-01">Kembali ke atas ↑</a>
+          </footer>
         </section>
       </main>
-      <footer className="landing-footer">
-        <Brand />
-        <span>Pemantauan kualitas air akuakultur.</span>
-      </footer>
-    </div>
+    </StoryShell>
   )
 }
