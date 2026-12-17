@@ -3,7 +3,7 @@ import { formatNumber } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { limitText, PARAMETERS, type ParameterKey, withinLimits } from "@/lib/water-quality"
 
-type Reading = { ph: number; temperature: number; turbidity: number }
+type Reading = { ph: number | null; temperature: number; turbidity: number }
 
 // One card per parameter. Status is written as text next to the colour, so it
 // still reads in forced-colours mode and for colour-blind users.

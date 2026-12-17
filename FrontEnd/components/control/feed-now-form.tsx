@@ -8,9 +8,9 @@ import { button, control } from "@/components/ui/styles"
 import { useControlActuator } from "@/hooks/use-control"
 import { ControlInput } from "@/lib/api/schemas"
 
-// API.md: feeder duration is 1 to 30 seconds and the server defaults to 8.
+// Manual commands follow the ESP32/backend range of 1 to 10 seconds.
 const DEFAULT_SECONDS = 8
-const HINT = "1 sampai 30 detik."
+const HINT = "1 sampai 10 detik."
 
 export function FeedNowForm({ deviceId }: { deviceId: string }) {
   const router = useRouter()
@@ -49,7 +49,7 @@ export function FeedNowForm({ deviceId }: { deviceId: string }) {
           type="number"
           inputMode="numeric"
           min={1}
-          max={30}
+          max={10}
           defaultValue={DEFAULT_SECONDS}
           className={control()}
           {...fieldProps("feed-duration", { hint: HINT, error: error })}

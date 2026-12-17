@@ -82,7 +82,7 @@ export const ProfileUpdated = z.object({
 
 const ReadingValues = {
   // Range enforced by CHECK (ph >= 0 AND ph <= 14) on sensor_readings.
-  ph: z.number().min(0).max(14),
+  ph: z.number().min(0).max(14).nullable(),
   temperature: z.number(),
   turbidity: z.number().nonnegative(),
   simulation: z.boolean(),
@@ -183,7 +183,7 @@ export const Deleted = z.object({ deleted: z.literal(true) })
 export const CommandStatus = z.enum(["pending", "delivered", "succeeded", "failed", "timeout"])
 // "pump" is not controllable from this API, but OperationsRepository stores the
 // product unit's pump commands in the same table, so they show up in history.
-export const CommandActuator = z.enum(["feeder", "aerator", "pump"])
+export const CommandActuator = z.enum(["feeder", "aerator", "pump", "ota_check"])
 
 export const Command = z.object({
   id: z.string().regex(/^[0-9a-f]{32}$/),
@@ -332,7 +332,7 @@ const SourceCounts = z.object({
 export const ReportGroup = z.object({
   day: CalendarDate,
   cnt: Count,
-  ph_avg: z.number(),
+  ph_avg: z.number().nullable(),
   temperature_avg: z.number(),
   turbidity_avg: z.number(),
   simulation_samples: Count,
@@ -381,7 +381,7 @@ const ExportReadingRow = z.object({
   id: Id,
   device_id: z.string(),
   created_at: UtcSeconds,
-  ph: z.number().min(0).max(14),
+  ph: z.number().min(0).max(14).nullable(),
   temperature: z.number(),
   turbidity: z.number().nonnegative(),
   simulation: z.boolean(),
@@ -508,15 +508,16 @@ export const ControlInput = z.discriminatedUnion("actuator", [
     actuator: z.literal("feeder"),
     value: z.boolean(),
     duration: z
-      .number(FEED_DURATION)
-      .int(FEED_DURATION)
-      .min(1, FEED_DURATION)
-      .max(30, FEED_DURATION)
+      .number("Durasi pakan manual 1 sampai 10 detik.")
+      .int("Durasi pakan manual 1 sampai 10 detik.")
+      .min(1, "Durasi pakan manual 1 sampai 10 detik.")
+      .max(10, "Durasi pakan manual 1 sampai 10 detik.")
       .optional(),
     request_id: RequestId,
   }),
   z.object({ actuator: z.literal("aerator"), value: z.boolean(), request_id: RequestId }),
   z.object({ actuator: z.literal("auto"), value: z.boolean(), request_id: RequestId }),
+  z.object({ actuator: z.literal("ota_check"), value: z.boolean(), request_id: RequestId }),
 ])
 
 export const ThresholdsInput = Thresholds.refine((t) => t.ph_min < t.ph_max, {

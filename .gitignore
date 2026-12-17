@@ -1,0 +1,11 @@
+.vercel
+**/node_modules/
+**/.next/
+**/__pycache__/
+**/.pytest_cache/
+**/*.pyc
+**/*.tsbuildinfo
+**/.env.local
+**/.env.*.local
+.env*
+!**/.env.example

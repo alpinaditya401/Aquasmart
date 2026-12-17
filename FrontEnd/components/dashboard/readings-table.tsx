@@ -33,7 +33,11 @@ export function ReadingsTable({ readings }: { readings: Reading[] }) {
               <td className="px-4 py-3 text-muted">{formatDateTime(reading.time)}</td>
               <td className="px-4 py-3 font-data">{formatNumber(reading.ph, 1)}</td>
               <td className="px-4 py-3 font-data">{formatNumber(reading.temperature, 1)}</td>
-              <td className="px-4 py-3 font-data">{formatNumber(reading.turbidity, 0)}</td>
+              <td className="px-4 py-3 font-data">
+                {reading.provenance === "device" && reading.ph === null
+                  ? "Belum terkalibrasi"
+                  : formatNumber(reading.turbidity, 0)}
+              </td>
               <td className="px-4 py-3 text-xs text-muted">
                 {provenanceLabel(reading.provenance)}
               </td>

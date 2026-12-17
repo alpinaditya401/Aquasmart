@@ -43,8 +43,14 @@ export default async function DashboardPage({
     serverRequest(`/api/devices/${encodeURIComponent(device.id)}/telemetry`, TelemetryResponse),
   ])
   const latest = device.latest_reading
-  const outOfRange = latest
-    ? PARAMETERS.filter((p) => !withinLimits(p.key, latest[p.key], thresholds))
+  // Hardware diagnostics without calibrated pH/NTU remain in TelemetryPanel.
+  const qualityReading = latest?.ph === null ? null : latest
+  const phValues = readings.flatMap((reading) => (reading.ph === null ? [] : [reading.ph]))
+  const outOfRange = qualityReading
+    ? PARAMETERS.filter((p) => {
+        const value = qualityReading[p.key]
+        return value !== null && !withinLimits(p.key, value, thresholds)
+      })
     : []
 
   return (
@@ -68,7 +74,7 @@ export default async function DashboardPage({
         <h2 id="ringkasan" className="sr-only">
           Ringkasan status air
         </h2>
-        {!latest ? (
+        {!qualityReading ? (
           <p className="text-ink">
             {telemetry.length > 0
               ? "Data ESP32 sudah diterima. Lihat pembacaan langsung di bawah. Status kualitas air lengkap belum dapat dinilai karena pH air dan NTU terkalibrasi belum tersedia."
@@ -103,7 +109,7 @@ export default async function DashboardPage({
             <ParameterCard
               key={p.key}
               parameterKey={p.key}
-              reading={latest}
+              reading={qualityReading}
               thresholds={thresholds}
             />
           ))}
@@ -136,9 +142,9 @@ export default async function DashboardPage({
             <span className="eyebrow">Perjalanan kualitas air</span>
             <h2 id="grafik-ph">Tren pH kolam</h2>
           </div>
-          <span className="demo-label">{readings.length} pembacaan terbaru</span>
+          <span className="demo-label">{phValues.length} pembacaan pH terbaru</span>
         </div>
-        <WaterChart values={readings.map((reading) => reading.ph)} />
+        <WaterChart values={phValues} />
         <p className="text-xs text-muted">
           Urutan waktu dari kiri ke kanan. Grafik mengikuti data perangkat terpilih; jarak
           antartitik tidak mewakili selang waktu.
