@@ -4,7 +4,7 @@ import type { Command } from "@/lib/api/schemas"
 import { formatEpoch, provenanceLabel } from "@/lib/format"
 
 export const ACTUATOR_LABEL: Record<Command["actuator"], string> = {
-  aerator: "Aerator",
+  aerator: "Pompa",
   feeder: "Feeder",
   pump: "Pompa",
   ota_check: "Cek Update",

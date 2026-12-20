@@ -102,7 +102,8 @@ test("out-of-range TDS is hidden while its raw diagnostic voltage is preserved",
 })
 
 test("stale telemetry and missing or impossible echoes never claim current water presence", () => {
-  assert.equal(assessTelemetry(record, now + 11_000).water, "stale")
+  assert.equal(assessTelemetry(record, now + 18_000).water, "unknown")
+  assert.equal(assessTelemetry(record, now + 30_001).water, "stale")
   assert.equal(assessTelemetry(record, now - 6_000).water, "stale")
   assert.equal(assessTelemetry({ ...record, water_distance_cm: null }, now).water, "unknown")
   assert.equal(assessTelemetry({ ...record, water_distance_cm: 80 }, now).water, "invalid")
