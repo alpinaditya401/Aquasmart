@@ -2,13 +2,16 @@ import type { TelemetryRecord } from "./api/schemas"
 
 export type WaterState = "unknown" | "invalid" | "empty" | "present" | "stale"
 
+// The ESP32 waits 10 seconds after a send. Leave room for network delays.
+const MAX_READING_AGE_MS = 30_000
+
 export function assessTelemetry(record: TelemetryRecord, now: number) {
   const age = now - Date.parse(record.received_at)
   let water: WaterState = "unknown"
   let message = "Keberadaan air belum terverifikasi. Referensi tinggi wadah belum dikonfirmasi."
   const distance = record.water_distance_cm
   const height = record.tank_height_cm
-  if (!Number.isFinite(age) || age > 10_000 || age < -5_000) {
+  if (!Number.isFinite(age) || age > MAX_READING_AGE_MS || age < -5_000) {
     water = "stale"
     message =
       "Data sensor sudah lama atau waktu tidak sesuai. Kondisi air saat ini belum diketahui."

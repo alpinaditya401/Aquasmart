@@ -75,8 +75,10 @@ export default async function ControlPage({
         <div className="grid gap-4 lg:grid-cols-3">
           <article className={`${panel()} flex flex-col gap-4`}>
             <div className="space-y-1">
-              <h3 className={heading({ level: "panel", tone: "ink" })}>Aerator</h3>
-              <p className="text-sm text-muted">Menambah sirkulasi dan oksigen di air kolam.</p>
+              <h3 className={heading({ level: "panel", tone: "ink" })}>Pompa</h3>
+              <p className="text-sm text-muted">
+                Mengalirkan air sesuai jalur selang yang terpasang.
+              </p>
             </div>
             <State on={device.aerator} />
             {isAdmin ? (
@@ -84,7 +86,7 @@ export default async function ControlPage({
                 <ActuatorToggle
                   deviceId={device.id}
                   actuator="aerator"
-                  label="aerator"
+                  label="pompa"
                   on={device.aerator}
                 />
               </div>

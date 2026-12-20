@@ -184,7 +184,7 @@ export default async function Home() {
           <span className="eyebrow">Status pengembangan</span>
           <h2>Terbuka tentang apa yang sudah berjalan.</h2>
           <p>
-            Pemantauan dan pencatatan tersedia. Perintah aerator dan feeder dikirim ke ESP32, tetapi{" "}
+            Pemantauan dan pencatatan tersedia. Perintah pompa dan feeder dikirim ke ESP32, tetapi{" "}
             <strong>aktuasinya belum terbukti</strong> di perangkat fisik, dan jadwal pakan belum
             dijalankan otomatis. Sensor belum terkalibrasi, dan data contoh selalu diberi penanda.
           </p>
