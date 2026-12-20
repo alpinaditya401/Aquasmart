@@ -44,6 +44,7 @@ def create_app(config_name="default"):
     limiter.init_app(app)
 
     from app.routes import public, auth, telemetry, readings, commands, reports, devices, settings, alerts, control, profile, device_mgmt, schedules, feeding, observations, export, workspace
+    from app.routes.firmware import firmware_bp
     app.register_blueprint(public.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(telemetry.bp)
@@ -61,6 +62,7 @@ def create_app(config_name="default"):
     app.register_blueprint(observations.bp)
     app.register_blueprint(export.bp)
     app.register_blueprint(workspace.bp)
+    app.register_blueprint(firmware_bp)
 
     @app.errorhandler(404)
     def _404(e):
