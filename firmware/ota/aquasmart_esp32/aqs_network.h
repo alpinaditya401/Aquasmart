@@ -213,13 +213,17 @@ WiFiClientSecure netSecureClient;
 HTTPClient netHttp;
 String netConnectionBase;
 
+void netCloseApiConnection() {
+  netHttp.setReuse(false);
+  netHttp.end();
+  netPlainClient.stop();
+  netSecureClient.stop();
+}
+
 int netRequestApi(const String &path, const String &payload, String &response, bool control = false) {
   String base(cfgApiBase);
   if (netConnectionBase != base || WiFi.status() != WL_CONNECTED) {
-    netHttp.setReuse(false);
-    netHttp.end();
-    netPlainClient.stop();
-    netSecureClient.stop();
+    netCloseApiConnection();
     netConnectionBase = base;
   }
   if (base.startsWith("https://")) {

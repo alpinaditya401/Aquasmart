@@ -128,6 +128,8 @@ String otaUrlHost(const String &url) {
 // ditulis eksplisit supaya niatnya jelas, jangan bocorkan kunci ke server lain,
 // mis. saat manifest ditimpa ke URL uji).
 bool otaHttpGet(const String &url, HTTPClient &http, WiFiClientSecure &secure) {
+  // Free the persistent API TLS session before allocating an OTA TLS session.
+  netCloseApiConnection();
   if (!url.startsWith("https://")) {
     Serial.println("[OTA] OTA butuh https — URL http ditolak.");
     return false;
