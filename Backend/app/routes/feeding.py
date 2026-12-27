@@ -13,6 +13,7 @@ from flask import Blueprint, g, jsonify, request
 from app import db, errors
 from app.auth import csrf_required, login_required
 from app.models import ActuatorCommand, Device
+from app.scheduler import expire_pending_commands
 from app.routes.control import enqueue_command
 
 bp = Blueprint("feeding", __name__)
@@ -35,6 +36,7 @@ def list_feeding_logs(device_id):
     device, err = _owned_device(device_id)
     if err:
         return err
+    expire_pending_commands(device_id=device.id)
     rows = (ActuatorCommand.query
             .filter_by(device_id=device.id, actuator="feeder")
             .filter(ActuatorCommand.status.in_(TERMINAL))

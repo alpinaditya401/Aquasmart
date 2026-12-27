@@ -25,7 +25,7 @@ def app_():
         db.session.add(ActuatorCommand(
             id="o" * 32, device_id="D1", user_id=1, actuator="aerator",
             value=1, duration=0, request_id="r-old", status="pending",
-            simulation=0, created_at=now - 3600, expires_at=now + 300))
+            simulation=0, created_at=now - 3600, expires_at=now - 1))
         db.session.add(ActuatorCommand(
             id="n" * 32, device_id="D1", user_id=1, actuator="aerator",
             value=1, duration=0, request_id="r-new", status="pending",

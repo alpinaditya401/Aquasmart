@@ -1,40 +1,33 @@
-"""Job terjadwal: expire_pending_commands.
+"""Expire unclaimed commands using each command's expires_at deadline.
 
-Command berstatus 'pending' yang lebih tua dari COMMAND_EXPIRY_MINUTES
-(default 10) diubah menjadi 'timeout' (status terminal di SRS, backend PHP,
-dan skema frontend) agar tidak menumpuk di antrian dan tidak bisa di-poll
-selamanya oleh firmware.
-
-Dijalankan via:
-- Flask CLI:  flask expire-commands
-- Scheduler:  hanya aktif bila SCHEDULER_ENABLED=true (mencegah job
-  dobel saat multi-worker gunicorn).
+The CLI and optional scheduler sweep all devices. Command/history endpoints
+also sweep the authenticated device so the UI never waits for a background job.
+Commands already delivered keep their ACK lifecycle; they are not replayed.
 """
 import logging
-import os
 import time
 
 log = logging.getLogger(__name__)
 
 
-def expire_pending_commands():
-    """Return jumlah command yang diubah menjadi 'timeout'."""
+def expire_pending_commands(device_id=None, now=None):
+    """Mark expired pending commands as timeout and return the affected count."""
     from app import db
     from app.models import ActuatorCommand
 
-    try:
-        minutes = int(os.environ.get("COMMAND_EXPIRY_MINUTES", "10"))
-    except ValueError:
-        minutes = 10
-    now = int(time.time())
-    cutoff = now - minutes * 60
-    updated = (ActuatorCommand.query
-               .filter(ActuatorCommand.status == "pending",
-                       ActuatorCommand.created_at < cutoff)
-               .update({ActuatorCommand.status: "timeout",
-                        ActuatorCommand.completed_at: now},
-                       synchronize_session=False))
-    db.session.commit()
+    now = int(time.time()) if now is None else now
+    query = ActuatorCommand.query.filter(
+        ActuatorCommand.status == "pending",
+        ActuatorCommand.expires_at <= now,
+    )
+    if device_id is not None:
+        query = query.filter_by(device_id=device_id)
+    updated = query.update(
+        {ActuatorCommand.status: "timeout", ActuatorCommand.completed_at: now},
+        synchronize_session=False,
+    )
+    if updated:
+        db.session.commit()
     return updated
 
 

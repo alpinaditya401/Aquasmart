@@ -27,6 +27,7 @@ from sqlalchemy.exc import IntegrityError
 from app import db, errors
 from app.auth import csrf_required, login_required
 from app.models import ActuatorCommand, Device
+from app.scheduler import expire_pending_commands
 from app.routes.devices import _device_dict
 
 bp = Blueprint("control", __name__)
@@ -69,6 +70,9 @@ def enqueue_command(device, user, actuator, value, duration, request_id=None,
     else:
         duration = 0
 
+    now = int(time.time())
+    expire_pending_commands(device_id=device.id, now=now)
+
     request_id = request_id or secrets.token_hex(16)
     existing = ActuatorCommand.query.filter_by(
         device_id=device.id, request_id=request_id).first()
@@ -78,7 +82,6 @@ def enqueue_command(device, user, actuator, value, duration, request_id=None,
         return errors.conflict(
             "request_id sudah dipakai dengan parameter berbeda."), None
 
-    now = int(time.time())
     busy = (ActuatorCommand.query
             .filter_by(device_id=device.id, actuator=actuator)
             .filter(ActuatorCommand.status.in_(NON_TERMINAL))
@@ -134,6 +137,7 @@ def list_commands(device_id):
     device = Device.query.filter_by(id=device_id, user_id=g.user.id).first()
     if not device:
         return errors.not_found("Device tidak ditemukan.")
+    expire_pending_commands(device_id=device.id)
     rows = (ActuatorCommand.query.filter_by(device_id=device.id)
             .order_by(ActuatorCommand.created_at.desc(), ActuatorCommand.id.desc())
             .limit(100).all())

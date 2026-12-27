@@ -17,6 +17,7 @@ from flask import Blueprint, jsonify, request
 from app import db, errors
 from app.auth import device_required
 from app.models import ActuatorCommand, Device
+from app.scheduler import expire_pending_commands
 
 bp = Blueprint("fw_commands", __name__)
 
@@ -25,6 +26,7 @@ bp = Blueprint("fw_commands", __name__)
 @device_required
 def poll(device_id):
     now = int(time.time())
+    expire_pending_commands(device_id=device_id, now=now)
     cmds = (ActuatorCommand.query
             .filter_by(device_id=device_id, status="pending")
             .filter(ActuatorCommand.expires_at > now)
