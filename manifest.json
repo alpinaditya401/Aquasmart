@@ -1,0 +1,12 @@
+{
+  "board": "esp32",
+  "latest": {
+    "version": "1.4.8",
+    "url": "https://alpinaditya401.github.io/Aquasmart/firmware.bin",
+    "md5": "b091573034ba854d620536ab7298626f",
+    "sha256": "faf0a85debbb61a85cbb9e770ace8b7d678da38ad98f6a80b2b8395c5af45ba1",
+    "size": 1272096,
+    "source_tree": "2aab20ffb857c7bc7cac9c2bc09a2a2ae5312c91"
+  },
+  "stable": {}
+}
