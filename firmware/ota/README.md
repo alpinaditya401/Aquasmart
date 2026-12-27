@@ -2,6 +2,12 @@
 
 Workflow [Firmware](https://github.com/alpinaditya401/Aquasmart/actions/workflows/firmware.yml) membangun sketch di [aquasmart_esp32](aquasmart_esp32/). Sketch lama di `firmware/esp32` tetap terpisah. Perubahan web dan aplikasi tidak memicu rilis firmware.
 
+Mulai rilis 1.4.9, sketch OTA menangani pakan manual, polling perintah setiap
+1 detik, dan tenggat mulai 10 detik. Lihat [kontrak respons manual](../../docs/diagnostics/manual-fast-response-2026-12-27.md).
+Waktu tersebut adalah target saat perangkat siap dan koneksi sehat; pengujian
+software tidak membuktikan gerak fisik servo. Instruksi di bawah yang menyebut
+perintah hanya `ota_check` menjelaskan baseline sebelum 1.4.9.
+
 Kode perangkat dan pengiriman OTA diadaptasi dari [dibe311/aquasmart_iot, commit 602cfb5](https://github.com/dibe311/aquasmart_iot/tree/602cfb5fc81eed713d7108ad87b5149cafe75a5578888e8bbbe0d0c57bccfe0c). Repositori ini membangun biner sendiri dan tidak mengunduh firmware lama.
 
 ## Persiapan sebelum rilis pertama

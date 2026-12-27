@@ -225,15 +225,17 @@ int netRequestApi(const String &path, const String &payload, String &response, b
   if (base.startsWith("https://")) {
     if (DEVELOPMENT_INSECURE_TLS) netSecureClient.setInsecure();
     else netSecureClient.setCACert(ROOT_CA);
-    netSecureClient.setHandshakeTimeout(control ? 4 : 3);
+    // Cold TLS on ESP32 may exceed a few seconds. Reuse a warm connection;
+    // shortening handshake limits would turn healthy reconnects into failures.
+    netSecureClient.setHandshakeTimeout(10);
     if (!netHttp.begin(netSecureClient, base + path)) return -1;
   } else if (!netPrivateHttp() || !netHttp.begin(netPlainClient, base + path)) {
     return -1;
   }
   netHttp.useHTTP10(false);
   netHttp.setReuse(true);
-  netHttp.setConnectTimeout(control ? 2000 : 1500);
-  netHttp.setTimeout(control ? 2500 : 1500);
+  netHttp.setConnectTimeout(5000);
+  netHttp.setTimeout(control ? 5000 : 3000);
   netHttp.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
   netHttp.addHeader("X-Device-Key", cfgDeviceKey);
   netHttp.addHeader("Content-Type", "application/json");

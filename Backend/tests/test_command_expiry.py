@@ -1,12 +1,14 @@
 """Regression tests for expired commands shown as Antre after reconnect."""
 import hashlib
 import time
+import json
+from datetime import datetime, timezone
 
 import bcrypt
 import pytest
 
 from app import create_app, db
-from app.models import ActuatorCommand, Device, DeviceCredential, User
+from app.models import ActuatorCommand, Device, DeviceCredential, DeviceTelemetry, User
 from app.scheduler import expire_pending_commands
 
 DEVICE = "AQS-EXPIRY-01"
@@ -17,6 +19,7 @@ KEY = "expiry-test-device-key-only"
 @pytest.fixture()
 def client(monkeypatch):
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
+    monkeypatch.setenv("FEED_FAST_RESPONSE_REQUIRED", "false")
     app = create_app("testing")
     app.config.update(SECRET_KEY="expiry-test", SESSION_COOKIE_SECURE=False)
     with app.app_context():
@@ -154,3 +157,34 @@ def test_single_slot_poll_leaves_other_commands_pending(client):
                           headers={"X-Device-Key": KEY})
     assert [row["id"] for row in response.json["commands"]] == ["first"]
     assert state(client, "second")["status"] == "pending"
+
+
+def test_fast_mode_rejects_unconfirmed_or_old_firmware_without_queuing(client, monkeypatch):
+    monkeypatch.setenv("FEED_FAST_RESPONSE_REQUIRED", "true")
+    response = client.post(f"/api/devices/{DEVICE}/control", headers=client.test_csrf,
+        json={"actuator": "feeder", "value": True, "duration": 1, "request_id": "fast-not-ready"})
+    assert response.status_code == 503
+    assert response.json["error"]["code"] == "device_not_ready"
+    with client.application.app_context():
+        assert ActuatorCommand.query.count() == 0
+
+
+def test_fast_mode_accepts_recent_capability_and_rejects_stale_or_legacy(client, monkeypatch):
+    monkeypatch.setenv("FEED_FAST_RESPONSE_REQUIRED", "true")
+    from app.command_readiness import fast_manual_feed_ready
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with client.application.app_context():
+        row = DeviceTelemetry(device_id=DEVICE, created_at=timestamp, received_at=timestamp,
+            provenance="device", simulation=0, source_session="fast-manual-test",
+            payload=json.dumps({"fw_version": "1.4.9", "command_poll_interval_ms": 1000,
+                                "manual_feed_start_window_seconds": 10}))
+        db.session.add(row)
+        db.session.commit()
+        assert fast_manual_feed_ready(DEVICE)
+        row.created_at = "2020-01-01T00:00:00Z"
+        db.session.commit()
+        assert not fast_manual_feed_ready(DEVICE)
+        row.created_at = timestamp
+        row.payload = json.dumps({"fw_version": "1.4.7"})
+        db.session.commit()
+        assert not fast_manual_feed_ready(DEVICE)

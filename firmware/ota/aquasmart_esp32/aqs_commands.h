@@ -75,7 +75,7 @@ void commandsHandleFeed(JsonObject command) {
   cmdFeederId = id;
   cmdAckId = "";
   cmdAckStatus = "";
-  nextFeed = millis() + FEED_INTERVAL_MS;
+  nextFeed = millis() + uint32_t(duration) * 1000UL + FEED_INTERVAL_MS;
   Serial.printf("[CMD] Pakan manual dimulai, umur perintah %lld detik, durasi %d detik.\n",
                 static_cast<long long>(time(nullptr) - created), duration);
 }

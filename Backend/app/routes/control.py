@@ -28,6 +28,7 @@ from app import db, errors
 from app.auth import csrf_required, login_required
 from app.models import ActuatorCommand, Device
 from app.scheduler import expire_pending_commands
+from app.command_readiness import fast_manual_feed_ready
 from app.routes.devices import _device_dict
 
 bp = Blueprint("control", __name__)
@@ -81,6 +82,11 @@ def enqueue_command(device, user, actuator, value, duration, request_id=None,
             return {"command": existing.to_dict()}, 200
         return errors.conflict(
             "request_id sudah dipakai dengan parameter berbeda."), None
+
+    if actuator == "feeder" and not fast_manual_feed_ready(device.id):
+        return errors.err("device_not_ready",
+            "Perangkat belum siap merespons dalam 10 detik. Pastikan firmware terbaru dan koneksi perangkat aktif.",
+            503), None
 
     busy = (ActuatorCommand.query
             .filter_by(device_id=device.id, actuator=actuator)
