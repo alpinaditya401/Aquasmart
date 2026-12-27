@@ -2,9 +2,10 @@ import Link from "next/link"
 import { AutoRefresh } from "@/components/auto-refresh"
 import { ActuatorToggle } from "@/components/control/actuator-toggle"
 import { CheckUpdateButton } from "@/components/control/check-update-button"
-import { CommandTable, STATUS_LABEL } from "@/components/control/command-table"
+import { STATUS_LABEL } from "@/components/control/command-table"
 import { ControlNotice } from "@/components/control/control-notice"
 import { FeedNowForm } from "@/components/control/feed-now-form"
+import { LiveCommandTable } from "@/components/control/live-command-table"
 import { NoDevice } from "@/components/dashboard/no-device"
 import { DevicePicker } from "@/components/device-picker"
 import { heading, inlineLink, panel } from "@/components/ui/styles"
@@ -160,7 +161,7 @@ export default async function ControlPage({
             {isAdmin ? " Perintah yang Anda kirim di atas akan muncul di sini." : ""}
           </p>
         ) : (
-          <CommandTable commands={commands} />
+          <LiveCommandTable key={device.id} deviceId={device.id} commands={commands} />
         )}
         {device.last_seen ? (
           <p className="text-xs text-muted">

@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Uji aturan versi dan manifest
-        run: python3 -m unittest discover -s tools -p 'test_ota.py'
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
 
       - name: Siapkan versi build
         id: plan

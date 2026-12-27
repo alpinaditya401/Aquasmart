@@ -6,6 +6,7 @@ Commands already delivered keep their ACK lifecycle; they are not replayed.
 """
 import logging
 import time
+from sqlalchemy import and_, or_
 
 log = logging.getLogger(__name__)
 
@@ -18,7 +19,8 @@ def expire_pending_commands(device_id=None, now=None):
     now = int(time.time()) if now is None else now
     query = ActuatorCommand.query.filter(
         ActuatorCommand.status == "pending",
-        ActuatorCommand.expires_at <= now,
+        or_(ActuatorCommand.expires_at <= now,
+            and_(ActuatorCommand.actuator == "feeder", ActuatorCommand.created_at + 10 <= now)),
     )
     if device_id is not None:
         query = query.filter_by(device_id=device_id)

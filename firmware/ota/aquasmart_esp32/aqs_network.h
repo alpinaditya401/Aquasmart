@@ -207,46 +207,54 @@ bool netPrivateHttp() {
   return ip[0] == 10 || (ip[0] == 172 && ip[1] >= 16 && ip[1] <= 31) || (ip[0] == 192 && ip[1] == 168);
 }
 
-int netRequestApi(const String &path, const String &payload, String &response) {
-  WiFiClient plain;
-  WiFiClientSecure secure;
-  HTTPClient http;
+// Shared connection: command polling and telemetry do not redo TLS every second.
+WiFiClient netPlainClient;
+WiFiClientSecure netSecureClient;
+HTTPClient netHttp;
+String netConnectionBase;
+
+int netRequestApi(const String &path, const String &payload, String &response, bool control = false) {
   String base(cfgApiBase);
+  if (netConnectionBase != base || WiFi.status() != WL_CONNECTED) {
+    netHttp.setReuse(false);
+    netHttp.end();
+    netPlainClient.stop();
+    netSecureClient.stop();
+    netConnectionBase = base;
+  }
   if (base.startsWith("https://")) {
-    if (DEVELOPMENT_INSECURE_TLS) secure.setInsecure();
-    else secure.setCACert(ROOT_CA);
-    // v1.4.3: timeout dilonggarkan. Endpoint backend yang di-resolve ESP
-    // (54.244.18.208) lambat — healthz saja 2,3 detik dari VM cepat — dan
-    // verifikasi RSA-2048 di ESP32 juga lambat. Batas lama (handshake 3 dtk,
-    // total 2 dtk) membuat handshake yang sehat pun gugur jadi -1.
-    secure.setHandshakeTimeout(10);
-    if (!http.begin(secure, base + path)) return -1;
-  } else {
-    if (!netPrivateHttp() || !http.begin(plain, base + path)) return -1;
+    if (DEVELOPMENT_INSECURE_TLS) netSecureClient.setInsecure();
+    else netSecureClient.setCACert(ROOT_CA);
+    netSecureClient.setHandshakeTimeout(control ? 4 : 3);
+    if (!netHttp.begin(netSecureClient, base + path)) return -1;
+  } else if (!netPrivateHttp() || !netHttp.begin(netPlainClient, base + path)) {
+    return -1;
   }
-  http.setConnectTimeout(5000); http.setTimeout(10000);
-  http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
-  http.useHTTP10(true);
-  http.addHeader("X-Device-Key", cfgDeviceKey);
-  http.addHeader("Content-Type", "application/json");
-  int status = payload.length() ? http.POST(payload) : http.GET();
-  if (status < 0) {
-    // v1.4.2: nama error-nya ikut di-log ("connection failed" / "send failed" /
-    // "read timeout" dsb) supaya -1 tidak lagi misterius.
-    Serial.printf("[NET] Request gagal: %d (%s)\n", status, http.errorToString(status).c_str());
-  }
+  netHttp.useHTTP10(false);
+  netHttp.setReuse(true);
+  netHttp.setConnectTimeout(control ? 2000 : 1500);
+  netHttp.setTimeout(control ? 2500 : 1500);
+  netHttp.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
+  netHttp.addHeader("X-Device-Key", cfgDeviceKey);
+  netHttp.addHeader("Content-Type", "application/json");
+  int status = payload.length() ? netHttp.POST(payload) : netHttp.GET();
   response = "";
-  if (status > 0) {
-    auto stream = http.getStreamPtr(); uint32_t began = millis();
-    while ((http.connected() || stream->available()) && millis() - began < 2000) {
-      while (stream->available()) {
-        if (response.length() >= 8192) { http.end(); return -2; }
-        response += char(stream->read());
-      }
-      delay(1);
-    }
+  if (status > 0 && netHttp.getSize() <= 8192) {
+    response = netHttp.getString();
+    if (response.length() > 8192) status = -2;
+  } else if (status > 0) {
+    status = -2;
   }
-  http.end(); return status;
+  if (status < 0) {
+    netHttp.setReuse(false);
+    Serial.printf("[NET] Request gagal: %d\n", status);
+  }
+  netHttp.end();
+  return status;
+}
+
+int netRequestControl(const String &path, const String &payload, String &response) {
+  return netRequestApi(path, payload, response, true);
 }
 
 void netBuildTelemetry() {
@@ -254,6 +262,9 @@ void netBuildTelemetry() {
   time_t utc = time(nullptr); char timestamp[24]; struct tm tmUtc;
   gmtime_r(&utc, &tmUtc); strftime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%SZ", &tmUtc);
   body["device_id"] = cfgDeviceId; body["created_at"] = timestamp;
+  body["fw_version"] = FW_VERSION;
+  body["command_poll_interval_ms"] = CMD_POLL_INTERVAL_MS;
+  body["manual_feed_start_window_seconds"] = 10;
   body["provenance"] = "device"; body["simulation"] = false; body["source"] = "hardware";
   body["source_session"] = netSessionId;
   body["temperature"] = nullptr;

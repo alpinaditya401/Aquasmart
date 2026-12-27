@@ -11,6 +11,7 @@ bool pompaStatus = false;
 bool feederOpen = false;
 int feedCount = 0;
 uint32_t feederOpenAt = 0, nextFeed = 0;  // nextFeed hanya dipakai mode interval
+uint32_t feederOpenDuration = FEED_OPEN_MS;
 // Epoch UTC slot pakan terakhir yang sudah diberikan (NVS "aquasmart"/"lastfeed").
 // -1 = belum pernah. Mencegah double-feed slot yang sama setelah reboot.
 int64_t feedLastSlot = -1;
@@ -57,13 +58,16 @@ void initActuators() {
   }
 }
 
-void beriPakan() {
-  if (!feederEnabled() || feederOpen || otaBusy) return;
+bool beriPakan(uint32_t durationMs = FEED_OPEN_MS) {
+  if (!feederEnabled() || !feeder.attached() || feederOpen || otaBusy
+      || durationMs < 100 || durationMs > 10000) return false;
   feedCount++;
   Serial.printf("\n[FEEDER #%d] Buka katup pakan (servo %d deg)...\n", feedCount, SERVO_OPEN_DEG);
   feeder.write(SERVO_OPEN_DEG);
   feederOpen = true;
   feederOpenAt = millis();
+  feederOpenDuration = durationMs;
+  return true;
 }
 
 // Epoch UTC untuk slot pakan jam WIB tertentu pada hari ini (acuan waktu UTC `nowUtc`).
@@ -76,7 +80,7 @@ time_t feedSlotEpoch(int hourWib, time_t nowUtc) {
 void updateFeeder(uint32_t now) {
   if (!feederEnabled()) return;
   // Katup selalu ditutup tepat waktu (FEED_OPEN_MS), apa pun modenya.
-  if (feederOpen && now - feederOpenAt >= FEED_OPEN_MS) {
+  if (feederOpen && now - feederOpenAt >= feederOpenDuration) {
     feeder.write(SERVO_CLOSED_DEG);
     feederOpen = false;
     Serial.println("[FEEDER] Katup pakan ditutup kembali.");

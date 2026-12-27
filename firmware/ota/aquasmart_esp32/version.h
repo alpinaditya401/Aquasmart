@@ -8,7 +8,7 @@
 // FW_VERSION HARUS sama dengan versi di manifest — kalau beda, ESP download ulang terus.
 constexpr char FW_VERSION[] = "1.4.7";  // baseline perangkat; CI menerbitkan versi patch berikutnya
 
-constexpr uint32_t CMD_POLL_INTERVAL_MS = 30000UL;  // v1.3.0: polling perintah dashboard tiap 30 detik
+constexpr uint32_t CMD_POLL_INTERVAL_MS = 1000UL;
 
 // Manifest diambil dari backend sendiri (path di bawah, host ikut API_BASE).
 // Bisa ditimpa dari NVS (kunci ota_url) untuk pengujian — override HARUS https,

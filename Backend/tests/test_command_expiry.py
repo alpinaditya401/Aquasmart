@@ -38,13 +38,13 @@ def client(monkeypatch):
 
 
 def add_command(client, command_id, *, status="pending", expires_at=None,
-                created_at=None, device_id=DEVICE):
+                created_at=None, device_id=DEVICE, actuator="feeder"):
     now = int(time.time())
     with client.application.app_context():
         db.session.add(ActuatorCommand(id=command_id, device_id=device_id, user_id=1,
-            actuator="feeder", value=1, duration=8, request_id="request-" + command_id,
+            actuator=actuator, value=1, duration=8, request_id="request-" + command_id,
             status=status, simulation=0, provenance="manual",
-            created_at=now - 301 if created_at is None else created_at,
+            created_at=now - 1 if created_at is None else created_at,
             expires_at=now - 1 if expires_at is None else expires_at,
             delivered_at=now - 2 if status in ("delivered", "succeeded") else None,
             completed_at=now - 1 if status == "succeeded" else None))
@@ -62,7 +62,7 @@ def test_deadline_not_age_and_exact_boundary(client, monkeypatch):
     now = int(time.time())
     add_command(client, "expired-young", created_at=now - 1, expires_at=now - 1)
     add_command(client, "at-deadline", expires_at=now)
-    add_command(client, "old-but-valid", created_at=now - 3600, expires_at=now + 300)
+    add_command(client, "old-but-valid", created_at=now - 3600, expires_at=now + 300, actuator="aerator")
     add_command(client, "still-delivered", status="delivered")
     add_command(client, "already-succeeded", status="succeeded")
     monkeypatch.setenv("COMMAND_EXPIRY_MINUTES", "9999")
@@ -131,3 +131,26 @@ def test_unauthenticated_poll_cannot_change_queue(client):
     add_command(client, "expired")
     assert client.get(f"/api/device/devices/{DEVICE}/commands").status_code == 401
     assert state(client, "expired")["status"] == "pending"
+
+
+def test_manual_feed_start_window_is_ten_seconds_not_the_execution_lease(client):
+    now = int(time.time())
+    add_command(client, "too-late", created_at=now - 10, expires_at=now + 290)
+    add_command(client, "within-window", created_at=now - 9, expires_at=now + 291)
+    add_command(client, "already-running", created_at=now - 12,
+                expires_at=now + 288, status="delivered")
+    with client.application.app_context():
+        assert expire_pending_commands(now=now) == 1
+    assert state(client, "too-late")["status"] == "timeout"
+    assert state(client, "within-window")["status"] == "pending"
+    assert state(client, "already-running")["status"] == "delivered"
+
+
+def test_single_slot_poll_leaves_other_commands_pending(client):
+    now = int(time.time())
+    add_command(client, "first", created_at=now - 1, expires_at=now + 299)
+    add_command(client, "second", created_at=now, expires_at=now + 300, actuator="aerator")
+    response = client.get(f"/api/device/devices/{DEVICE}/commands?limit=1",
+                          headers={"X-Device-Key": KEY})
+    assert [row["id"] for row in response.json["commands"]] == ["first"]
+    assert state(client, "second")["status"] == "pending"

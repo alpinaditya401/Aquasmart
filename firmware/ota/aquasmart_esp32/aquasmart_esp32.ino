@@ -44,6 +44,7 @@ void setup() {
   initDisplay();
   initNetwork();     // WiFi + backend (dari versi 16 Nov); sensor tetap jalan kalau belum dikonfigurasi
   otaBoot();         // v1.1.1: load state TRIAL / deteksi rollback (state dari NVS)
+  commandsInit();
 }
 
 void loop() {
@@ -56,9 +57,11 @@ void loop() {
   // updateFeeder() harus selalu jalan tepat waktu supaya katup menutup di
   // 1,5 detik (networkTick/otaTick bisa menahan loop sampai hitungan detik).
   if (!feederOpen) {
-    networkTick(now);           // kirim telemetri ke backend tiap 10 detik (kalau WiFi tersambung)
-    otaTick(now);               // v1.1.1: validasi TRIAL, rollback, cek update 03:00 WIB
-    commandsTick(now);          // v1.3.0: polling perintah dashboard (ota_check)
+    commandsTick(millis());
+    if (!feederOpen && (!commandsBusy() || !netOnline())) {
+      networkTick(millis());
+      if (!feederOpen) otaTick(millis());
+    }
   }
   portalTick(now);              // v1.2.0: portal setup WiFi (cepat, scan async — katup tetap tepat waktu)
   if (wdtActive) esp_task_wdt_reset();  // feed watchdog tiap iterasi loop

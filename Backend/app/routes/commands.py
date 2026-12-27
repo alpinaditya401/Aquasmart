@@ -27,11 +27,12 @@ bp = Blueprint("fw_commands", __name__)
 def poll(device_id):
     now = int(time.time())
     expire_pending_commands(device_id=device_id, now=now)
-    cmds = (ActuatorCommand.query
+    query = (ActuatorCommand.query
             .filter_by(device_id=device_id, status="pending")
             .filter(ActuatorCommand.expires_at > now)
-            .order_by(ActuatorCommand.created_at.asc())
-            .all())
+            .order_by(ActuatorCommand.created_at.asc(), ActuatorCommand.id.asc()))
+    # A one-slot firmware must only claim the command it can handle now.
+    cmds = (query.limit(1) if request.args.get("limit") == "1" else query).all()
     for c in cmds:
         c.status = "delivered"
         c.delivered_at = now

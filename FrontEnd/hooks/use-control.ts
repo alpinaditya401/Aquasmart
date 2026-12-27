@@ -14,7 +14,10 @@ const commandKeys = {
   feeding: (deviceId: string | undefined) => [...commandKeys.all, deviceId, "feeding"] as const,
 }
 
-export function useCommands(deviceId: string | undefined) {
+export function useCommands(
+  deviceId: string | undefined,
+  initialCommands?: z.output<typeof S.Command>[],
+) {
   return useQuery({
     queryKey: commandKeys.list(deviceId),
     queryFn: deviceId
@@ -22,6 +25,9 @@ export function useCommands(deviceId: string | undefined) {
           apiRequest(devicePath(deviceId, "/commands"), S.CommandsResponse, { signal })
       : skipToken,
     select: (data) => data.commands,
+    initialData: initialCommands ? { commands: initialCommands } : undefined,
+    staleTime: 0,
+    refetchInterval: 1000,
   })
 }
 
