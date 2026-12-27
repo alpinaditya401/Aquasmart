@@ -1,0 +1,17 @@
+{
+  "board": "esp32",
+  "latest": {
+    "version": "1.4.7",
+    "url": "https://8080-agq4law6c6qnbf2vqyaodam2ym.instabox.tech/api/firmware/bin/1.4.7?device_id=AQS-KOLAM-01",
+    "md5": "84bd6a8a88c2fe2a1e00a9311e739e1c",
+    "sha256": "1a2cc1b7978518a5a576fe85ade369900e01829947690e18cec16ab30931f114",
+    "size": 1251520
+  },
+  "stable": {
+    "version": "1.4.7",
+    "url": "https://8080-agq4law6c6qnbf2vqyaodam2ym.instabox.tech/api/firmware/bin/1.4.7?device_id=AQS-KOLAM-01",
+    "md5": "84bd6a8a88c2fe2a1e00a9311e739e1c",
+    "sha256": "1a2cc1b7978518a5a576fe85ade369900e01829947690e18cec16ab30931f114",
+    "size": 1251520
+  }
+}

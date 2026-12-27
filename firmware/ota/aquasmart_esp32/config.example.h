@@ -33,12 +33,12 @@ constexpr bool PUMP_ON_AT_BOOT    = true;   // sirkulasi pompa langsung ON saat 
 constexpr int  SERVO_CLOSED_DEG   = 0;
 constexpr int  SERVO_OPEN_DEG     = 60;
 constexpr uint32_t FEED_OPEN_MS     = 1500;    // katup terbuka 1,5 detik
-// Jadwal pakan produksi (default): jam 07:00 & 17:00 WIB, butuh NTP sinkron.
+// Profil pengujian interval 10 detik; ubah mode ke false untuk jadwal produksi.
 // FEED_INTERVAL_MS hanya dipakai kalau FEED_USE_INTERVAL = true (mode tes).
-constexpr uint32_t FEED_INTERVAL_MS = 60000;   // pakan otomatis tiap 1 menit (mode tes)
+constexpr uint32_t FEED_INTERVAL_MS = 10000;   // interval uji pakan 10 detik
 constexpr int  FEED_HOUR_1        = 7;        // slot pakan pertama (WIB)
 constexpr int  FEED_HOUR_2        = 17;       // slot pakan kedua (WIB)
-constexpr bool FEED_USE_INTERVAL   = false;    // true = pakai interval millis (pengujian), false = jadwal jam NTP
+constexpr bool FEED_USE_INTERVAL   = true;     // mode pengujian: pakan setiap 10 detik
 
 // ================= PORTAL WIFI (v1.2.0) =================
 constexpr char PORTAL_AP_SSID[] = "AquaSmart-Setup";  // hotspot setup (terbuka)
@@ -61,7 +61,7 @@ constexpr char DEVICE_KEY[] = "GANTI_SEBELUM_UPLOAD";
 // API_BASE saat ini domain sandbox instabox.tech (kemungkinan sementara).
 // Kalau backend pindah domain, ganti API_BASE di sini (atau provisioning NVS,
 // kunci "api") — sertifikat di ROOT_CA mungkin juga perlu disesuaikan.
-constexpr char API_BASE[] = "https://8080-agq2swa3jeubkqdzpr77ayjfri.instabox.tech";
+constexpr char API_BASE[] = "https://8080-agq4law6c6qnbf2vqyaodam2ym.instabox.tech";
 constexpr char NTP_SERVER[] = "pool.ntp.org";
 // Bundel DUA root CA (v1.1.1): Amazon Root CA 1 (untuk *.instabox.tech) +
 // ISRG Root X1 (Let's Encrypt, untuk domain lain yang pakai LE).

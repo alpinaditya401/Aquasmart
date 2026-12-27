@@ -6,7 +6,7 @@ Kode perangkat dan pengiriman OTA diadaptasi dari [dibe311/aquasmart_iot, commit
 
 ## Persiapan sebelum rilis pertama
 
-1. Pastikan papan DOIT ESP32 DEVKIT V1 menggunakan layout flash 4 MB dengan dua partisi OTA. Periksa [profil perangkat](aquasmart_esp32/config.example.h) terhadap rangkaian fisik. Pompa GPIO 26 aktif saat boot, servo pakan GPIO 13, DS18B20 GPIO 14. Profil ini memakai jadwal pakan pukul 07.00 dan 17.00 WIB serta interval telemetri 10 detik. Firmware ini hanya menangani perintah jarak jauh `ota_check`. Pastikan pengaturan tersebut sesuai sebelum mengaktifkan pembaruan.
+1. Pastikan papan DOIT ESP32 DEVKIT V1 menggunakan layout flash 4 MB dengan dua partisi OTA. Periksa [profil perangkat](aquasmart_esp32/config.example.h) terhadap rangkaian fisik. Pompa GPIO 26 aktif saat boot, servo pakan GPIO 13, DS18B20 GPIO 14. Profil uji ini memberi pakan setiap 10 detik dengan katup terbuka 1,5 detik. Jadwal produksi pukul 07.00 dan 17.00 WIB tersedia ketika FEED_USE_INTERVAL=false. Interval telemetri 10 detik. Firmware ini hanya menangani perintah jarak jauh `ota_check`. Pastikan pengaturan tersebut sesuai sebelum mengaktifkan pembaruan.
 2. ESP32 harus sudah menjalankan firmware OTA. Pastikan WiFi dan kunci perangkat tersimpan di NVS `aquasmart` dengan kunci `wifi_nets` atau pasangan `ssid` dan `pass`, serta `key`. Perangkat yang sudah memenuhi syarat bisa menerima pembaruan lewat WiFi. Jika belum, gunakan [provision_nvs](tools/provision_nvs/provision_nvs.ino) via USB sekali, periksa dengan `SHOW`, lalu flash sketch utama tanpa menghapus NVS. Simpan ID perangkat dan alamat API HTTPS yang sesuai. Periksa juga override `ota_url` lama.
 3. Ganti kunci perangkat dan sandi WiFi yang pernah tertanam di biner publik. Migrasikan akses baru sebelum mencabut akses lama. Jangan unggah `config.local.h`, kunci, atau sandi. CI menolak konfigurasi lokal dan memeriksa placeholder di `config.example.h`.
 4. Jalankan [backend Flask](../../Backend/app/routes/firmware.py) pada host yang diakses ESP32. Bila backend aktif ada di tempat lain, terapkan perubahan endpoint di sana atau arahkan perangkat ke backend yang benar. Pastikan sertifikat TLS dipercaya perangkat.
@@ -21,6 +21,14 @@ Kode perangkat dan pengiriman OTA diadaptasi dari [dibe311/aquasmart_iot, commit
 | `FIRMWARE_ADMIN_TOKEN` | Token admin terpisah untuk laporan. Simpan sebagai rahasia di server |
 
 ## Mengaktifkan rilis
+
+Profil uji rilis 1.4.8 memakai interval auto feed 10 detik dan durasi buka katup
+1,5 detik. Rilis pertama mempertahankan 1.4.7 sebagai stable berdasarkan manifest
+backend yang telah diverifikasi. Biner pemulihan 1.4.7 tetap disimpan privat pada
+`/data/workspace/aquasmart-data/firmware/1.4.7/firmware.bin` di box Alpin; biner lama
+tidak diterbitkan ulang karena berisi konfigurasi lama. Cadangkan direktori
+tersebut sebelum memigrasikan server. GitHub menyediakan biner baru mulai 1.4.8;
+pemulihan ke 1.4.7 bergantung pada cache persisten backend.
 
 - Buka [Settings → Secrets and variables → Actions → Variables](https://github.com/alpinaditya401/Aquasmart/settings/variables/actions). Setelah konfigurasi perangkat dan server siap, buat repository variable `OTA_NVS_READY` bernilai `true`. Selama variabel belum aktif, CI hanya menguji kode, mengompilasi, dan mengecek manifest.
 - Jalankan **Actions → Firmware → Run workflow → main** untuk publikasi pertama. Jika belum ada GitHub Release, versi sumber 1.4.4 menghasilkan **v1.4.5**. Rilis pertama belum punya biner lama untuk pemulihan. Uji satu perangkat dan pastikan laporan `valid` masuk sebelum memperluas penggunaan.
