@@ -1,38 +1,63 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import { heading, panel } from "@/components/ui/styles"
 import { apiRequest, devicePath } from "@/lib/api/client"
 import { type TelemetryRecord, TelemetryResponse } from "@/lib/api/schemas"
 import { formatDateTime, formatNumber } from "@/lib/format"
-import { assessTelemetry } from "@/lib/telemetry-validity"
+import {
+  assessTelemetry,
+  lastRecordedSignals,
+  measurementAge,
+  retainTelemetry,
+} from "@/lib/telemetry-validity"
 
 // Raw telemetry is displayed without claiming calibrated water-quality limits.
 export function TelemetryPanel({
   deviceId,
-  record: initialRecord,
+  records,
 }: {
   deviceId: string
-  record: TelemetryRecord | null
+  records: TelemetryRecord[]
 }) {
-  const { data, isError, dataUpdatedAt } = useQuery({
-    queryKey: ["telemetry-live", deviceId],
-    queryFn: ({ signal }) =>
-      apiRequest(devicePath(deviceId, "/telemetry?limit=1"), TelemetryResponse, { signal }),
-    initialData: { telemetry: initialRecord ? [initialRecord] : [], notice: "" },
+  const queryClient = useQueryClient()
+  const queryKey = ["telemetry-live", deviceId]
+  const { data, isError } = useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const response = await apiRequest(
+        devicePath(deviceId, "/telemetry?limit=100"),
+        TelemetryResponse,
+        { signal },
+      )
+      const previous = queryClient.getQueryData<{ telemetry: TelemetryRecord[] }>(queryKey)
+      return { ...response, telemetry: retainTelemetry(response.telemetry, previous?.telemetry) }
+    },
+    initialData: { telemetry: records, notice: "" },
     staleTime: 0,
     refetchInterval: 1000,
     refetchOnWindowFocus: true,
   })
-  const record = data.telemetry[0] ?? null
-  const assessment = record ? assessTelemetry(record, Math.max(Date.now(), dataUpdatedAt)) : null
+  const [now, setNow] = useState(0)
+  useEffect(() => {
+    setNow(Date.now())
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const rows = retainTelemetry(data.telemetry)
+  const record = rows[0] ?? null
+  const signals = lastRecordedSignals(rows)
+  const assessment = record && now > 0 ? assessTelemetry(record, now) : null
+  const stale = assessment?.water === "stale"
+
   return (
     <section aria-labelledby="telemetri" className="space-y-4">
       <h2 id="telemetri" className={heading({ level: "panel", tone: "ink" })}>
-        Pembacaan langsung ESP32
+        Pembacaan terakhir ESP32
       </h2>
       <p className="text-sm text-muted">
-        Pembacaan terbaru diperiksa setiap 1 detik saat tab ini aktif.
+        Dicek setiap 1 detik. Angka terakhir tetap ditampilkan meskipun data belum diperbarui.
       </p>
       {isError ? (
         <p role="status" className={`${panel()} text-sm text-alarm-coral-text`}>
@@ -44,77 +69,46 @@ export function TelemetryPanel({
           Belum ada telemetri dari perangkat ini. Angka muncul setelah ESP32 tersambung ke WiFi dan
           mengirim data.
         </p>
-      ) : assessment ? (
+      ) : (
         <>
           <p role="status" className={`${panel()} text-sm text-sediment-text`}>
-            {assessment.message}
+            {record.simulation || record.provenance === "simulation" ? "SIMULASI · " : ""}
+            {stale ? "Data lama · " : ""}Pengukuran terakhir: {formatDateTime(record.created_at)}
+            {now > 0 ? ` · ${measurementAge(record.created_at, now)}` : ""}.
+            {stale ? " Angka adalah pembacaan tersimpan." : ""}
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <RawReading
-              id="telemetri-suhu"
-              label="Suhu air"
-              value={assessment.temperature}
-              emptyLabel={
-                record.temperature_status === "ok" ? assessment.blocked : "Sensor tidak terbaca"
-              }
-              decimals={1}
-              unit="°C"
-              note={
-                assessment.immersed && record.temperature_status === "ok"
-                  ? "Terbaca dari DS18B20, belum terkalibrasi"
-                  : record.temperature_status === "ok"
-                    ? "DS18B20 juga membaca suhu udara. Suhu air belum dapat dipastikan."
-                    : "Sensor belum berhasil dibaca"
-              }
-              detail={
-                record.temperature_status === "disconnected"
-                  ? "Periksa kabel DATA, daya, dan resistor pull-up sensor"
-                  : null
-              }
-            />
-            <RawReading
-              id="telemetri-kekeruhan"
-              label="Kekeruhan mentah"
-              value={assessment.turbidity}
-              emptyLabel={assessment.blocked}
-              decimals={1}
-              unit="%"
-              note={
-                assessment.immersed
-                  ? "Pemetaan tegangan, bukan NTU terkalibrasi"
-                  : assessment.reason
-              }
-              detail={null}
-            />
-            <RawReading
-              id="telemetri-tds"
-              label="TDS"
-              value={assessment.tds}
-              emptyLabel={assessment.tdsStatus}
-              decimals={0}
-              unit="ppm"
-              note={assessment.tdsNote}
-              detail={null}
-            />
-            <RawReading
-              id="telemetri-level"
-              label="Level air"
-              value={assessment.level}
-              emptyLabel={assessment.blocked}
-              decimals={0}
-              unit="%"
-              note={
-                assessment.water === "present" || assessment.water === "empty"
-                  ? "Estimasi level dari HY-SRF05, referensi wadah dikonfirmasi"
-                  : assessment.message
-              }
-              detail={null}
-            />
+            {signals.map(({ label, value, unit, record: source }, index) => (
+              <RawReading
+                key={["suhu", "kekeruhan", "tds", "level"][index]}
+                id={`telemetri-${["suhu", "kekeruhan", "tds", "level"][index]}`}
+                label={label}
+                value={value}
+                decimals={unit === "mV" || unit === "ppm" || (unit === "%" && index === 3) ? 0 : 1}
+                unit={unit}
+                emptyLabel="Belum pernah terbaca"
+                note={
+                  index === 0
+                    ? "Suhu yang dibaca sensor DS18B20."
+                    : index === 1
+                      ? "Pemetaan sinyal mentah; belum NTU terkalibrasi."
+                      : index === 2 && unit === "mV"
+                        ? "Tegangan sensor TDS; belum ppm terkalibrasi."
+                        : index === 3 && unit === "cm"
+                          ? "Jarak pantulan sensor ultrasonik."
+                          : "Nilai tersimpan dari perangkat."
+                }
+                detail={
+                  source
+                    ? `${source.simulation || source.provenance === "simulation" ? "SIMULASI · " : ""}Diukur ${formatDateTime(source.created_at)}${source.created_at !== record.created_at ? " · nilai sebelumnya" : ""}`
+                    : null
+                }
+              />
+            ))}
           </div>
           <p className="text-xs text-muted">
-            Data terakhir diterima {formatDateTime(record.received_at)}. TDS memakai kurva pabrik
-            sensor pada suhu 25°C. Level bergantung pada tinggi tandon di konfigurasi perangkat.
-            Data mentah ini belum dipakai untuk menilai seluruh batas kualitas air. pH air belum
+            Paket diterima server {formatDateTime(record.received_at)}. Waktu pada tiap kartu adalah
+            waktu pengukuran sensor tersebut. Sinyal mentah memakai satuan aslinya; pH air belum
             tersedia dari konfigurasi sensor ini.
           </p>
           <details className={`${panel()} text-sm`}>
@@ -146,7 +140,7 @@ export function TelemetryPanel({
             </dl>
           </details>
         </>
-      ) : null}
+      )}
     </section>
   )
 }

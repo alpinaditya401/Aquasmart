@@ -98,7 +98,7 @@ export default async function DashboardPage({
         ) : null}
       </section>
 
-      <TelemetryPanel deviceId={device.id} record={telemetry[0] ?? null} />
+      <TelemetryPanel key={device.id} deviceId={device.id} records={telemetry} />
 
       <section aria-labelledby="parameter" className="space-y-4">
         <h2 id="parameter" className={heading({ level: "panel", tone: "ink" })}>
