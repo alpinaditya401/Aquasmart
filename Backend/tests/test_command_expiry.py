@@ -188,3 +188,17 @@ def test_fast_mode_accepts_recent_capability_and_rejects_stale_or_legacy(client,
         row.payload = json.dumps({"fw_version": "1.4.7"})
         db.session.commit()
         assert not fast_manual_feed_ready(DEVICE)
+
+
+def test_firmware_poll_always_includes_boolean_simulation_with_legacy_model(client, monkeypatch):
+    original = ActuatorCommand.to_dict
+    def legacy(command):
+        body = original(command)
+        body.pop("simulation", None)
+        return body
+    monkeypatch.setattr(ActuatorCommand, "to_dict", legacy)
+    add_command(client, "legacy-serializer", expires_at=int(time.time()) + 300)
+    response = client.get(f"/api/device/devices/{DEVICE}/commands?limit=1",
+                          headers={"X-Device-Key": KEY})
+    assert response.status_code == 200
+    assert response.json["commands"][0]["simulation"] is False

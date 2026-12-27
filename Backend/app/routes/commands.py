@@ -37,7 +37,8 @@ def poll(device_id):
         c.status = "delivered"
         c.delivered_at = now
     db.session.commit()
-    return jsonify({"commands": [c.to_dict() for c in cmds]}), 200
+    # Older deployed model serializers omit this flag; ESP32 requires a bool.
+    return jsonify({"commands": [{**c.to_dict(), "simulation": bool(c.simulation)} for c in cmds]}), 200
 
 
 @bp.post("/api/device/devices/<device_id>/commands/<command_id>/ack")
