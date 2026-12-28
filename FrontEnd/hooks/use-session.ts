@@ -60,7 +60,7 @@ export function useUpdateProfile() {
         "PATCH",
         S.ProfileInput.parse(input),
       ),
-    // The response omits contact and workspace_owner_id, so merge rather than replace.
+    // Merge fields returned by the server into the active session.
     onSuccess: ({ user }) => {
       queryClient.setQueryData<S.Session | null>(sessionKey, (session) =>
         session ? { ...session, user: { ...session.user, ...user } } : session,

@@ -234,3 +234,16 @@ describe("request schemas agree with the server", () => {
     )
   })
 })
+
+test("profile edits require the current password for email and password changes", () => {
+  const profile = { name: "Ani", phone: "" }
+  const email = { ...profile, email: "ani@example.org" }
+  const auth = { ...email, current_password: "sandiLama" }
+  assert.ok(S.ProfileInput.safeParse(profile).success)
+  assert.ok(!S.ProfileInput.safeParse(email).success)
+  assert.ok(S.ProfileInput.safeParse(auth).success)
+  assert.ok(!S.ProfileInput.safeParse({ ...auth, email: "bad" }).success)
+  const change = { ...auth, new_password: "sandiBaru" }
+  assert.ok(!S.ProfileInput.safeParse(change).success)
+  assert.ok(S.ProfileInput.safeParse({ ...change, password_confirmation: "sandiBaru" }).success)
+})

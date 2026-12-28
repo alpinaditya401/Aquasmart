@@ -10,7 +10,7 @@ import hmac
 import secrets
 from functools import wraps
 
-from flask import g, request, session
+from flask import current_app, g, request, session
 
 from app import db
 from app import errors
@@ -40,11 +40,24 @@ def device_required(fn):
     return wrapper
 
 
+def _credential_tag(user):
+    return hmac.new(current_app.secret_key.encode(), user.password_hash.encode(),
+                    hashlib.sha256).hexdigest()
+
+
+def bind_session(user):
+    session["user_id"] = user.id
+    session["credential_tag"] = _credential_tag(user)
+
+
 def current_user():
     uid = session.get("user_id")
     if not uid:
         return None
-    return db.session.get(User, uid)
+    user = db.session.get(User, uid)
+    if user and hmac.compare_digest(session.get("credential_tag", ""), _credential_tag(user)):
+        return user
+    return None
 
 
 def login_required(fn):

@@ -1,6 +1,7 @@
 import { LogoutButton } from "@/components/app-shell/logout-button"
 import { JoinWorkspaceForm } from "@/components/profile/join-workspace-form"
 import { ProfileForm } from "@/components/profile/profile-form"
+import { ClaimDeviceForm } from "@/components/settings/claim-device-form"
 import { heading, panel } from "@/components/ui/styles"
 import { DevicesResponse, type User, Workspace } from "@/lib/api/schemas"
 import { requireSession, serverRequest } from "@/lib/api/server"
@@ -8,11 +9,13 @@ import { requireSession, serverRequest } from "@/lib/api/server"
 export const metadata = { title: "Profil Akun | AquaSmart" }
 
 const ROLE_LABEL = {
+  user: "Pengguna",
   admin: "Admin ruang budidaya",
   viewer: "Viewer, akses baca",
 } as const
 
 const ROLE_SCOPE = {
+  user: "Anda bisa mengubah profil sendiri. Hubungi admin untuk menambahkan perangkat.",
   admin:
     "Peran admin bisa menghubungkan perangkat, mengirim perintah kontrol, mengubah jadwal " +
     "pakan, dan mengubah ambang batas kualitas air.",
@@ -49,7 +52,7 @@ function joinBlocker(user: User, deviceCount: number, otherMembers: number): str
   if (user.contact === null) {
     return (
       "Akun ini belum punya kontak yang tercatat, padahal undangan dicocokkan dengan kontak " +
-      "akun. Kontak tidak bisa diubah dari halaman ini, jadi undangan akan ditolak server."
+      "akun. Tambahkan email terlebih dahulu."
     )
   }
   return null
@@ -94,9 +97,7 @@ export default async function ProfilePage() {
       <header className="space-y-3">
         <p className="text-sm text-muted">Profil akun</p>
         <h1 className={heading()}>{user.name}</h1>
-        <p className="max-w-prose text-sm text-ink">
-          Masuk sebagai {user.username}. Nama dan nomor telepon bisa diubah di halaman ini.
-        </p>
+        <p className="max-w-prose text-sm text-ink">Masuk sebagai {user.username}.</p>
       </header>
 
       <section aria-labelledby="ringkasan-akun" className={`${panel()} space-y-4`}>
@@ -117,16 +118,28 @@ export default async function ProfilePage() {
       <section aria-labelledby="ubah-profil" className={`${panel()} space-y-4`}>
         <div className="space-y-1">
           <h2 id="ubah-profil" className={heading({ level: "panel", tone: "ink" })}>
-            Ubah nama dan nomor telepon
+            Profil dan keamanan
           </h2>
           <p className="max-w-prose text-sm text-muted">
-            Endpoint profil hanya menerima nama dan nomor telepon. Username adalah identitas untuk
-            masuk, dan pada akun yang dibuat lewat formulir daftar nilainya sama dengan kontak yang
-            diketik saat mendaftar, jadi keduanya tidak bisa diubah dari sini.
+            Gunakan email baru untuk masuk setelah mengubahnya. Kosongkan kata sandi baru jika tidak
+            ingin menggantinya. Perubahan kata sandi mengakhiri sesi di perangkat lain.
           </p>
         </div>
-        <ProfileForm name={user.name} phone={user.phone} />
+        <ProfileForm
+          email={user.username.includes("@") ? user.username : ""}
+          name={user.name}
+          phone={user.phone}
+        />
       </section>
+
+      {user.role === "admin" && (
+        <section aria-labelledby="tambah-perangkat" className={`${panel()} space-y-4`}>
+          <h2 id="tambah-perangkat" className={heading({ level: "panel", tone: "ink" })}>
+            Tambah perangkat
+          </h2>
+          <ClaimDeviceForm />
+        </section>
+      )}
 
       <section aria-labelledby="gabung-ruang" className={`${panel()} space-y-4`}>
         <div className="space-y-2">

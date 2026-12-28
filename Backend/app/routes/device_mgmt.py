@@ -46,8 +46,14 @@ def _owned_device(device_id):
 @login_required
 @csrf_required
 def claim():
+    if g.user.role != "admin":
+        return errors.forbidden("Hanya admin yang boleh menghubungkan perangkat.")
     body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return errors.unprocessable("Serial perangkat tidak valid.")
     serial = (body.get("serial_number") or body.get("serial") or "")
+    if not isinstance(serial, str):
+        return errors.unprocessable("Serial perangkat tidak valid.")
     serial = serial.strip().upper()
     if not _SERIAL_RE.match(serial):
         return errors.unprocessable("Serial perangkat tidak valid.")
@@ -55,7 +61,7 @@ def claim():
     inv = db.session.get(DeviceInventory, serial)
     if not inv:
         return errors.unprocessable("Serial perangkat belum terdaftar.")
-    if inv.claimed_user_id is not None:
+    if inv.claimed_user_id is not None or db.session.get(Device, serial):
         return errors.conflict("Serial perangkat sudah diklaim.")
 
     device = Device(id=serial, user_id=g.user.id,

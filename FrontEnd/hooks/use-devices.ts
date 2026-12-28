@@ -22,7 +22,7 @@ export function useClaimDevice() {
     mutationFn: (input: z.input<typeof S.DeviceClaimInput>) =>
       authedRequest(
         queryClient,
-        "/api/devices",
+        "/api/devices/claim",
         S.DeviceClaimed,
         "POST",
         S.DeviceClaimInput.parse(input),

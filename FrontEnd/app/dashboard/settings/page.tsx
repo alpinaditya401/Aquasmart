@@ -20,7 +20,7 @@ export const metadata = { title: "Pengaturan | AquaSmart" }
 
 const AUDIT_LIMIT = 20
 
-const ROLE_LABEL = { admin: "Admin", viewer: "Viewer, akses baca" } as const
+const ROLE_LABEL = { admin: "Admin", user: "Pengguna", viewer: "Viewer, akses baca" } as const
 
 export default async function SettingsPage() {
   const session = await requireSession("/dashboard/settings")

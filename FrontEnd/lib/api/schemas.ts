@@ -55,8 +55,8 @@ export const Rules = z.object({
 
 /* Auth and profile */
 
-// users.role has no CHECK constraint; the code only ever writes these two values.
-export const Role = z.enum(["admin", "viewer"])
+// Production accounts use user, older read-only accounts use viewer.
+export const Role = z.enum(["admin", "user", "viewer"])
 
 export const User = z.object({
   id: Id,
@@ -73,9 +73,16 @@ export const Session = z.object({ user: User, csrf_token: z.string().regex(/^[0-
 
 export const LoggedOut = z.object({ logged_out: z.literal(true) })
 
-// PATCH /api/profile answers with a narrower user: no contact, no workspace_owner_id.
+// Older servers omit contact.
 export const ProfileUpdated = z.object({
-  user: z.object({ id: Id, username: z.string(), name: z.string(), role: Role, phone: z.string() }),
+  user: z.object({
+    id: Id,
+    username: z.string(),
+    contact: z.string().nullable().optional(),
+    name: z.string(),
+    role: Role,
+    phone: z.string(),
+  }),
 })
 
 /* Devices and readings */
@@ -528,14 +535,27 @@ export const ThresholdsInput = Thresholds.refine((t) => t.ph_min < t.ph_max, {
   message: "Suhu maksimum harus lebih besar dari suhu minimum.",
 })
 
-export const ProfileInput = z.object({
-  name: z.string().trim().min(1, "Isi nama lengkap dulu.").max(100, "Nama maksimal 100 karakter."),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "Isi nomor telepon.")
-    .max(30, "Nomor telepon maksimal 30 karakter."),
-})
+export const ProfileInput = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Isi nama lengkap dulu.")
+      .max(100, "Nama maksimal 100 karakter."),
+    phone: z.string().trim().max(20, "Nomor telepon maksimal 20 karakter."),
+    email: z.email("Alamat email tidak valid.").optional(),
+    current_password: z.string().optional(),
+    new_password: z.string().min(8, "Minimal 8 karakter.").optional(),
+    password_confirmation: z.string().optional(),
+  })
+  .refine((v) => !(v.email || v.new_password) || !!v.current_password, {
+    path: ["current_password"],
+    message: "Masukkan kata sandi saat ini.",
+  })
+  .refine((v) => v.new_password === v.password_confirmation, {
+    path: ["password_confirmation"],
+    message: "Konfirmasi kata sandi tidak cocok.",
+  })
 
 // Mirrors ObservationRepository: the date must round-trip through the calendar
 // (no 2026-02-30) and may not lie after today in UTC.

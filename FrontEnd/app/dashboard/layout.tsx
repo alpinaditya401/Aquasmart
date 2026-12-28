@@ -9,7 +9,7 @@ import { brandLink } from "@/components/ui/styles"
 import { AlertsResponse } from "@/lib/api/schemas"
 import { requireSession, serverRequest } from "@/lib/api/server"
 
-const ROLE_LABEL = { admin: "Admin", viewer: "Viewer, akses baca" } as const
+const ROLE_LABEL = { admin: "Admin", user: "Pengguna", viewer: "Viewer, akses baca" } as const
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession("/dashboard")

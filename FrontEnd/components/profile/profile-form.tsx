@@ -9,9 +9,17 @@ import { useUpdateProfile } from "@/hooks/use-session"
 import { ProfileInput } from "@/lib/api/schemas"
 import { fieldErrors } from "@/lib/form"
 
-const PHONE_HINT = "Nomor yang bisa dihubungi, maksimal 30 karakter."
+const PHONE_HINT = "Nomor yang bisa dihubungi, maksimal 20 karakter."
 
-export function ProfileForm({ name, phone }: { name: string; phone: string }) {
+export function ProfileForm({
+  name,
+  phone,
+  email,
+}: {
+  name: string
+  phone: string
+  email: string
+}) {
   const router = useRouter()
   const update = useUpdateProfile()
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -19,8 +27,22 @@ export function ProfileForm({ name, phone }: { name: string; phone: string }) {
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const parsed = ProfileInput.safeParse({ name: data.get("name"), phone: data.get("phone") })
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const nextEmail = String(data.get("email")).trim()
+    const password = data.get("new_password")
+    const confirmation = data.get("password_confirmation")
+    const parsed = ProfileInput.safeParse({
+      name: data.get("name"),
+      phone: data.get("phone"),
+      ...(nextEmail !== email ? { email: nextEmail } : {}),
+      ...(password || confirmation
+        ? { new_password: password, password_confirmation: confirmation }
+        : {}),
+      ...(nextEmail !== email || password || confirmation
+        ? { current_password: data.get("current_password") }
+        : {}),
+    })
     // Clear both results first: otherwise a rejected submit still shows the previous
     // confirmation, or the server error from a submit before that.
     setSaved(undefined)
@@ -31,9 +53,11 @@ export function ProfileForm({ name, phone }: { name: string; phone: string }) {
     }
     setErrors({})
     update.mutate(parsed.data, {
-      // The message echoes the values the server stored, not the ones that were typed.
-      onSuccess: ({ user }) => {
-        setSaved(`Profil tersimpan: ${user.name}, ${user.phone}.`)
+      onSuccess: () => {
+        for (const input of form.querySelectorAll<HTMLInputElement>('input[type="password"]')) {
+          input.value = ""
+        }
+        setSaved("Perubahan akun tersimpan.")
         router.refresh()
       },
     })
@@ -62,8 +86,39 @@ export function ProfileForm({ name, phone }: { name: string; phone: string }) {
             {...fieldProps("profile-phone", { hint: PHONE_HINT, error: errors.phone })}
           />
         </Field>
+        <Field id="profile-email" label="Email untuk masuk" error={errors.email}>
+          <input
+            type="email"
+            name="email"
+            defaultValue={email}
+            autoComplete="username"
+            className={control()}
+            {...fieldProps("profile-email", { error: errors.email })}
+          />
+        </Field>
+        {(
+          [
+            ["current_password", "Kata sandi saat ini", "current-password"],
+            ["new_password", "Kata sandi baru", "new-password"],
+            ["password_confirmation", "Konfirmasi kata sandi baru", "new-password"],
+          ] as const
+        ).map(([name, label, autocomplete]) => (
+          <Field key={name} id={name} label={label} error={errors[name]}>
+            <input
+              type="password"
+              name={name}
+              autoComplete={autocomplete}
+              className={control()}
+              {...fieldProps(name, { error: errors[name] })}
+            />
+          </Field>
+        ))}
       </div>
 
+      <p className="text-sm text-muted">
+        Isi kata sandi saat ini untuk mengubah email atau kata sandi. Kata sandi baru minimal 8
+        karakter.
+      </p>
       <button type="submit" disabled={update.isPending} className={button()}>
         {update.isPending ? "Menyimpan..." : "Simpan perubahan"}
       </button>

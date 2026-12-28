@@ -240,3 +240,37 @@ def test_put_thresholds_viewer_403(client):
     r = client.put("/api/settings/thresholds", json=_thr_body(),
                    headers=_csrf(client, "viewer@t"))
     assert r.status_code == 403
+
+def test_change_credentials(client):
+    headers = _csrf(client)
+    other = client.application.test_client()
+    _login(other)
+    data = dict(name="Budi", email="budi@example.org", current_password="rahasia123",
+                new_password="passwordbaru", password_confirmation="passwordbaru")
+    for invalid in [dict(current_password="salah"), dict(email="bukan-email"),
+                    dict(password_confirmation="x"), dict(new_password="x"*73)]:
+        assert client.patch("/api/profile", headers=headers, json=data | invalid).status_code == 422
+        assert client.get("/api/auth/me").json["user"]["name"] == "Admin"
+    r = client.patch("/api/profile", headers=headers, json=data)
+    assert r.status_code == 200
+    assert r.json["user"]["contact"] == r.json["user"]["username"] == data["email"]
+    assert other.get("/api/auth/me").status_code == 401
+    assert client.get("/api/auth/me").status_code == 200
+    login = dict(username=data["email"], password="rahasia123")
+    assert client.post("/api/auth/login", json=login).status_code == 401
+    login["password"] = data["new_password"]
+    assert client.post("/api/auth/login", json=login).status_code == 200
+
+
+def test_duplicate_email(client):
+    headers = _csrf(client)
+    with client.application.app_context():
+        db.session.get(User, 2).username = "used@example.org"
+        db.session.commit()
+    assert client.patch("/api/profile", headers=headers, json={
+        "email": "Used@example.org", "current_password": "rahasia123"}).status_code == 409
+
+
+def test_viewer_cannot_claim(client):
+    assert client.post("/api/devices/claim", headers=_csrf(client, "viewer@t"),
+                       json={"serial_number": "AQS-NEW-99"}).status_code == 403
