@@ -10,7 +10,7 @@ SKETCH = Path(__file__).resolve().parents[1] / 'aquasmart_esp32'
 
 class ManualCommandPolicyTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('g++'), 'g++ required for host actuator test')
-    def test_actual_actuator_closes_at_manual_duration_and_millis_wrap(self):
+    def test_auto_interval_manual_duration_and_millis_wrap(self):
         arduino = r'''
 #pragma once
 #include <stdint.h>
@@ -20,16 +20,6 @@ struct Console { template<typename... T> void printf(const char*, T...) {} void 
 inline Console Serial;
 constexpr int OUTPUT=1, HIGH=1, LOW=0;
 inline void pinMode(int,int) {} inline void digitalWrite(int,int) {}
-'''
-        common = r'''
-#pragma once
-#include "Arduino.h"
-constexpr bool ENABLE_PUMP=false, ENABLE_FEEDER=true, RELAY_ACTIVE_LOW=true, PUMP_ON_AT_BOOT=false;
-constexpr int PIN_RELAY_POMPA=26, PIN_SERVO_PAKAN=13, SERVO_CLOSED_DEG=0, SERVO_OPEN_DEG=60;
-constexpr uint32_t FEED_OPEN_MS=1500, FEED_INTERVAL_MS=1000000;
-constexpr bool FEED_USE_INTERVAL=true;
-constexpr int FEED_HOUR_1=7, FEED_HOUR_2=17;
-inline bool due(uint32_t now, uint32_t deadline) { return int32_t(now-deadline)>=0; }
 '''
         servo = r'''
 #pragma once
@@ -56,6 +46,17 @@ uint32_t fakeNow=4000; bool otaBusy=false;
 #include "aqs_actuators.h"
 int main() {
   for (uint32_t start : {4000U, 4294967000U}) {
+    fakeNow=start; initActuators();
+    assert(feedRemainingSeconds(fakeNow)==43200);
+    for (int cycle=0; cycle<2; ++cycle) {
+      int before=feedCount;
+      fakeNow+=43199999U; updateFeeder(fakeNow);
+      assert(!feederOpen && feedCount==before);
+      ++fakeNow; updateFeeder(fakeNow);
+      assert(feederOpen && feedCount==before+1);
+      updateFeeder(fakeNow+1999U); assert(feederOpen);
+      updateFeeder(fakeNow+2000U); assert(!feederOpen);
+    }
     for (uint32_t duration : {1000U, 8000U, 10000U}) {
       fakeNow=start; initActuators();
       assert(beriPakan(duration));
@@ -73,11 +74,12 @@ int main() {
 '''
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
-            for name, text in {'Arduino.h': arduino, 'aqs_common.h': common,
+            for name, text in {'Arduino.h': arduino,
                                'ESP32Servo.h': servo, 'Preferences.h': preferences,
                                'test.cpp': '#include <initializer_list>\n' + program}.items():
                 (work / name).write_text(text)
-            shutil.copy2(SKETCH / 'aqs_actuators.h', work / 'aqs_actuators.h')
+            for name in ('aqs_actuators.h', 'aqs_common.h', 'config.example.h', 'version.h'):
+                shutil.copy2(SKETCH / name, work / name)
             subprocess.run(['g++', '-std=c++17', '-Wall', '-Wextra', '-Werror',
                 '-I', str(work), str(work / 'test.cpp'), '-o', str(work / 'test')], check=True)
             subprocess.run([str(work / 'test')], check=True)

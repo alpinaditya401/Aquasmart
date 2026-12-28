@@ -23,7 +23,7 @@
 //     nyambung ke jaringan baru. Portal mati sendiri kalau WiFi tersambung.
 //
 // Ringan (flash sudah 93% penuh): WebServer + DNSServer bawaan core, scan
-// async (tidak menahan loop — katup pakan 1,5 dtk tetap tepat waktu), HTML
+// async (tidak menahan loop — katup pakan tetap tepat waktu), HTML
 // minimal tanpa library tambahan. Scan hanya baca, tidak mengubah kredensial
 // sampai user menekan Simpan.
 #include <DNSServer.h>
@@ -195,7 +195,7 @@ static void portalStop() {
 }
 
 // Dipanggil tiap loop(). Cepat: DNS + handleClient + cek hasil scan async.
-// Scan async tidak menahan loop, jadi katup pakan 1,5 dtk tetap tepat waktu.
+// Scan async tidak menahan loop, jadi katup pakan tetap tepat waktu.
 static void portalTick(uint32_t now) {
   if (!portalActive) {
     // Nyala otomatis kalau offline cukup lama. netOfflineAt diset di

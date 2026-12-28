@@ -66,7 +66,11 @@ String jarakText() {
 }
 
 String feedText(uint32_t now) {
-  return feederEnabled() ? "Feed:" + String(feedRemainingSeconds(now)) + "s" : String("Feed:OFF");
+  if (!feederEnabled()) return "Feed:OFF";
+  long seconds = feedRemainingSeconds(now);
+  // Sisa 9 karakter di baris LCD setelah indikator kejernihan.
+  if (seconds >= 1000) return "Feed:" + String((seconds + 59) / 60) + "m";
+  return "Feed:" + String(seconds) + "s";
 }
 
 // ---------- LCD: tiga halaman bergantian (v1.4.1: + halaman WiFi) ----------

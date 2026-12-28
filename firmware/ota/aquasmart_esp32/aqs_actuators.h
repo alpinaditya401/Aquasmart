@@ -51,7 +51,7 @@ void initActuators() {
   }
   nextFeed = millis() + FEED_INTERVAL_MS;  // hanya dipakai mode interval
   if (FEED_USE_INTERVAL) {
-    Serial.printf("[TIMER] Pakan otomatis: interval %lu detik (mode tes).\n",
+    Serial.printf("[TIMER] Pakan otomatis: interval %lu detik.\n",
                   (unsigned long)(FEED_INTERVAL_MS / 1000));
   } else {
     Serial.printf("[TIMER] Pakan otomatis: %02d:00 & %02d:00 WIB.\n", FEED_HOUR_1, FEED_HOUR_2);
@@ -86,14 +86,12 @@ void updateFeeder(uint32_t now) {
     Serial.println("[FEEDER] Katup pakan ditutup kembali.");
   }
   if (FEED_USE_INTERVAL) {
-    // Mode tes: interval millis seperti dulu.
-    if (due(now, nextFeed)) {
+    if (due(now, nextFeed) && beriPakan()) {
       nextFeed = now + FEED_INTERVAL_MS;
-      beriPakan();
     }
     return;
   }
-  // Mode jadwal (default): pakan jam FEED_HOUR_1 & FEED_HOUR_2 WIB.
+  // Mode jadwal: pakan jam FEED_HOUR_1 & FEED_HOUR_2 WIB.
   // Butuh NTP sinkron — sebelum itu jangan beri pakan otomatis.
   time_t nowUtc = time(nullptr);
   if (nowUtc < 1704067200) return;

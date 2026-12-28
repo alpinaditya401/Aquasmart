@@ -54,8 +54,8 @@ void loop() {
   handleOtaSerial();          // v1.1.0: 'U' cek update, 'V' status OTA, 'S' status WiFi, 'D' diagnosis, 'P' pompa, 'F' pakan
   sampleSensors(now);         // semua sensor dibaca tanpa menahan loop
   // v1.1.1: selama katup feeder terbuka, JANGAN jalankan networkTick/otaTick —
-  // updateFeeder() harus selalu jalan tepat waktu supaya katup menutup di
-  // 1,5 detik (networkTick/otaTick bisa menahan loop sampai hitungan detik).
+  // updateFeeder() harus selalu jalan tepat waktu supaya katup menutup sesuai
+  // durasi pakan (networkTick/otaTick bisa menahan loop sampai hitungan detik).
   if (!feederOpen) {
     commandsTick(millis());
     if (!feederOpen && (!commandsBusy() || !netOnline())) {

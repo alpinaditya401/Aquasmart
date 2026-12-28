@@ -32,13 +32,12 @@ constexpr bool RELAY_ACTIVE_LOW   = true;
 constexpr bool PUMP_ON_AT_BOOT    = true;   // sirkulasi pompa langsung ON saat boot
 constexpr int  SERVO_CLOSED_DEG   = 0;
 constexpr int  SERVO_OPEN_DEG     = 60;
-constexpr uint32_t FEED_OPEN_MS     = 1500;    // katup terbuka 1,5 detik
-// Profil pengujian interval 10 detik; ubah mode ke false untuk jadwal produksi.
-// FEED_INTERVAL_MS hanya dipakai kalau FEED_USE_INTERVAL = true (mode tes).
-constexpr uint32_t FEED_INTERVAL_MS = 10000;   // interval uji pakan 10 detik
+constexpr uint32_t FEED_OPEN_MS     = 2000;    // katup terbuka 2 detik
+// Pilih false untuk memakai dua jam tetap WIB sebagai pengganti interval.
+constexpr bool FEED_USE_INTERVAL   = true;
+constexpr uint32_t FEED_INTERVAL_MS = 12UL * 60 * 60 * 1000;  // setiap 12 jam
 constexpr int  FEED_HOUR_1        = 7;        // slot pakan pertama (WIB)
 constexpr int  FEED_HOUR_2        = 17;       // slot pakan kedua (WIB)
-constexpr bool FEED_USE_INTERVAL   = true;     // mode pengujian: pakan setiap 10 detik
 
 // ================= PORTAL WIFI (v1.2.0) =================
 constexpr char PORTAL_AP_SSID[] = "AquaSmart-Setup";  // hotspot setup (terbuka)
